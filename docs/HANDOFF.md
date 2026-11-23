@@ -455,6 +455,15 @@ so a page can explain a closed door before a visitor tries the handle.
 `stale_guests` is the operator's number for the retention decision nobody has made yet:
 guests older than the window that were never folded into an account.
 
+**Guest/trust policy decision, 2026-11-23 (delegated best judgement).** The two knobs are thresholds, not policy.
+Policy lives in `concord-spec.md` §4: a guest is read-only, a User may file and comment, and quorum/consensus rights
+start at Contributor. Accepted consent is what lets a guest perform the read-only-plus-filing surface; it does not
+grant voting, deciding or merge confirmation. Stale guests are removed after the same 30-day window unless folded
+into an account — that is the retention decision, and a test should prove it. No new `CONCORD_*` interaction knob
+may be added without a matching §4 capability row; a configuration value is not a substitute for deciding who may
+file, vote or decide. Acceptance for follow-up work: a test ties each guest write route to a §4 role, and a test
+proves a stale guest is removed after 30 days.
+
 ## Commands
 
 ```
