@@ -1,6 +1,10 @@
 # Concord — what is left, and what "done" means here
 
 Written 2026-10-05, revised 2026-10-06. Every number below is measured, not remembered.
+
+**Queue pointer (2026-11-23):** this file is the evidence log, not the to-do list. Open work, owners and closing
+evidence live in `docs/REMAINING-ROADMAP.md`. Do not add new work here; record it there with a link back to the
+section that proves it.
 The doc-number gate (`scripts/check_doc_numbers.py`, in `make verify`) fails when any of
 the schema/runtime numbers goes stale, and the e2e numbers are gated by
 `tests/e2e/harness_selftest_test.py`, so this file cannot quietly become fiction.
