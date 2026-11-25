@@ -662,6 +662,11 @@ a.card { display: block; color: inherit; }
 #scout-seed-form { max-width: 46rem; }
 #scout-seed-form .btn { min-height: 44px; }
 
+/* Page review row 6: Finder's seed input measured 185x21 and its submit 97x30
+   on both widths. Same shared form classes as Scout; the wizard's ids are kept. */
+#finder-seed-form { max-width: 46rem; }
+#finder-seed-form .btn { min-height: 44px; }
+
 .empty-state-icon { font-size: 2.5rem; margin-bottom: 0.5rem; opacity: 0.5; }
 
 .empty-state-title { font-size: 1rem; font-weight: 500; color: var(--ink); margin-bottom: 0.25rem; }

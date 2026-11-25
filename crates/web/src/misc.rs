@@ -461,7 +461,9 @@ pub async fn finder(State(pool): State<PgPool>, headers: HeaderMap) -> Response 
     let measured = attributes.values().filter(|map| !map.is_empty()).count();
 
     let mut body = Html::new();
-    body.open("p", &[])
+    // Page review row 6: the page had no h1 — the only in-page heading was "What it asks about" (h3).
+    body.open("h1", &[]).text("Finder").close("h1")
+        .open("p", &[])
         .text("Finder narrows the catalogue by asking questions whose answers split the remaining projects most evenly — the \
                question that removes the most candidates wins, and a dimension every project shares is never asked because its \
                answer is already known.")
@@ -490,17 +492,16 @@ pub async fn finder(State(pool): State<PgPool>, headers: HeaderMap) -> Response 
     // without `finder-root` and its script the page can describe the flow but never
     // run it (D-200).
     body.open("p", &[("class", "muted")])
-        .text("Answering the questions needs a session; the interactive flow arrives with the frontend bundle.")
+        .text("Sign in to start answering questions.")
         .close("p");
     // The wizard's shell is static markup; finder.js fills the slots. The IDs are
     // the same set the DOM probe asserts, so a missing hook is a gate failure (D-200).
     body.raw(r##"<div id="finder-root" aria-busy="true">
       <section id="finder-seed">
         <form id="finder-seed-form">
-          <label for="finder-seed-text">Start from a project idea</label>
-          <input id="finder-seed-text" name="seed" type="text" autocomplete="off" />
+          <label class="field" for="finder-seed-text"><span>Start from a project idea</span><input class="input" id="finder-seed-text" name="seed" type="text" autocomplete="off" placeholder="e.g. a self-hosted project wiki" /></label>
           <div id="finder-categories"></div>
-          <button type="submit">Find projects</button>
+          <button class="btn btn-primary" type="submit">Find projects</button>
         </form>
       </section>
       <section id="finder-flow" hidden>
