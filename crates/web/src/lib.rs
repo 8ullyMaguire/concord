@@ -408,11 +408,11 @@ async fn adopt(State(db): State<PgPool>, headers: HeaderMap) -> Response {
             ));
         } else {
             body.text(&format!(
-                "Nothing is dormant right now. {} of {} projects have a measured commit history, and the longest measured silence is \
-                 {} days.",
+                "No project has crossed the 90-day threshold. {} of {} projects have a measured commit history. The longest measured silence is {}.",
                 pool.measured,
                 pool.total,
-                pool.longest_silence.map(|days| format!("{days:.1}")).unwrap_or_else(|| "an unmeasured number of".to_string()),
+                pool.longest_silence.map(|days| format!("{days:.1} days, below the threshold"))
+                    .unwrap_or_else(|| "unmeasured".to_string()),
             ));
         }
         body.close("p");
