@@ -200,15 +200,26 @@ pub async fn curation(State(pool): State<PgPool>, headers: HeaderMap) -> Respons
         Err(error) => return crate::error_page(&headers, "the curation queue could not be read", &error.to_string()),
     };
     let mut body = Html::new();
+    // Page review row 12: the page had no h1 and mislabelled an all-states read as pending work
+    // while the loaded cards were applied acts. Name the log for what it is.
+    body.open("div", &[("class", "page-head")])
+        .open("div", &[("class", "page-head-main")])
+        .open("span", &[("class", "page-eyebrow")]).text("Review").close("span")
+        .open("h1", &[("class", "page-title-lg")]).text("Curation").close("h1")
+        .open("p", &[("class", "page-lede")])
+        .text("The curation log. Filters and votes are for signed-in curators; the list opens on work you have not acted on.")
+        .close("p")
+        .close("div")
+        .close("div");
     // Anonymous callers see the queue's size and no rows: the read is what a curator uses, and a page that shows proposed deletions to
     // everyone is a page that turns a queue into a rumour.
     // `curation::list` is cursor-paginated: it answers a page of items and whether there is more, not a total. The page prints what it
     // actually knows — "at least this many, and whether another page follows" — rather than inventing a count the read cannot give.
     body.open("p", &[("class", "muted")])
         .text(&match (page.items.len(), !page.next_cursor.is_empty()) {
-            (0, _) => "Nothing is waiting for review.".to_string(),
-            (shown, false) => format!("{shown} item(s) are waiting for a curator."),
-            (shown, true) => format!("{shown} item(s) shown, and more follow."),
+            (0, _) => "Nothing is in the curation log.".to_string(),
+            (shown, false) => format!("{} {} in the curation log.", shown, if shown == 1 { "item" } else { "items" }),
+            (shown, true) => format!("{} {} shown, and more follow.", shown, if shown == 1 { "item" } else { "items" }),
         })
         .close("p");
     if page.items.is_empty() {
