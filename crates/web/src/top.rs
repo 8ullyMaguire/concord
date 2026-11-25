@@ -163,7 +163,17 @@ pub async fn stats(State(pool): State<PgPool>, headers: HeaderMap) -> Response {
     };
     let lists = concord_db::ops_reads::instance_lists(&pool).await.unwrap_or_default();
     let mut body = Html::new();
-    body.open("h1", &[]).text("Statistics").close("h1");
+    // Page review row 11: the page opened with a bare h1 and 1216 chars of census table.
+    // State what the split means and that wide tables scroll before the reader meets them.
+    body.open("div", &[("class", "page-head")])
+        .open("div", &[("class", "page-head-main")])
+        .open("span", &[("class", "page-eyebrow")]).text("Measure").close("span")
+        .open("h1", &[("class", "page-title-lg")]).text("Statistics").close("h1")
+        .open("p", &[("class", "page-lede")])
+        .text("One census of the projects you may see. Organic, seeded and unknown are the provenance split behind every total; wide tables scroll sideways.")
+        .close("p")
+        .close("div")
+        .close("div");
     // The four sections `stats.js` fills. The page rendered the rising table and loaded no script at all, so three of the
     // four numbers the statistics page exists for — a summary, the latency percentiles and newcomer responsiveness — were
     // never fetched and never shown, and the page measured 3.8 KB of nav with one empty paragraph under it.
