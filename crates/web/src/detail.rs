@@ -58,6 +58,9 @@ pub async fn requests(
         Err(error) => return crate::error_page(&headers, "the requests could not be read", &error.to_string()),
     };
     let mut body = Html::new();
+    // Page review row 25: the JS mount had no heading at all. Keep this h1 outside
+    // the mount so replaceChildren cannot remove it when the index is drawn.
+    body.raw(r#"<h1 class="page-title">Requests</h1>"#);
     // The reference's mount, and the reason is the same one `/documents` had: the page rendered a server-side list and never loaded
     // `requests-index.js`, so a reader could look at requests and not post one, and `requests_e2e` waited fifteen seconds for a `#requests-root`
     // that did not exist. The list stays inside the mount for a reader without JavaScript; the script replaces it with the interactive one.
