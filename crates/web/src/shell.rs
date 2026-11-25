@@ -66,7 +66,7 @@ pub fn tab_for(path: &str) -> Option<(String, String)> {
     let sub = parts.get(2).map(|part| (*part).to_string()).unwrap_or_default();
     // A project page is `/projects/{slug}` or `/projects/{slug}/{known tab}/...`; anything else (a feed, an atom document) belongs to the
     // project but is not a tab, and the reference shows the bar anyway on the overview's siblings like `/milestones/12`.
-    if slug.is_empty() || slug == "{" {
+    if slug.is_empty() || slug == "{" || slug == "new" {
         return None;
     }
     Some((slug, sub))

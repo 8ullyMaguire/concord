@@ -331,7 +331,9 @@ pub struct LoginQuery {
 ///   invent one — and there is a browser test for exactly that.
 pub async fn new_project(headers: HeaderMap) -> Response {
     let mut html = Html::new();
-    html.open("h2", &[]).text("Start a project").close("h2")
+    // Page review row 9: this is a form for a project that does not exist yet, so it must not
+    // inherit the tab strip of a project slug called "new".
+    html.open("h1", &[]).text("Start a project").close("h1")
         .open("p", &[("class", "muted")])
         .text("Say what you are trying to build. Concord tells you what is already here before you make another one.")
         .close("p")
@@ -345,14 +347,14 @@ pub async fn new_project(headers: HeaderMap) -> Response {
         .open("div", &[("id", "intent-results"), ("aria-live", "polite")]).close("div")
         .close("div")
         .open("form", &[("id", "create-form"), ("class", "auth-form")])
-        .open("label", &[("for", "name")]).text("Name").close("label")
-        .void("input", &[("type", "text"), ("id", "name"), ("name", "name"), ("required", "required")])
-        .open("label", &[("for", "slug")]).text("Slug").close("label")
-        .void("input", &[("type", "text"), ("id", "slug"), ("name", "slug"),
+        .open("label", &[("class", "auth-label"), ("for", "name")]).text("Name").close("label")
+        .void("input", &[("class", "auth-input"), ("type", "text"), ("id", "name"), ("name", "name"), ("required", "required")])
+        .open("label", &[("class", "auth-label"), ("for", "slug")]).text("Slug").close("label")
+        .void("input", &[("class", "auth-input"), ("type", "text"), ("id", "slug"), ("name", "slug"),
                          ("placeholder", "lowercase-with-dashes"), ("required", "required")])
-        .open("label", &[("for", "description")]).text("One line about it").close("label")
-        .void("input", &[("type", "text"), ("id", "description"), ("name", "description")])
-        .open("button", &[("type", "submit")]).text("Create project").close("button")
+        .open("label", &[("class", "auth-label"), ("for", "description")]).text("One line about it").close("label")
+        .void("input", &[("class", "auth-input"), ("type", "text"), ("id", "description"), ("name", "description")])
+        .open("button", &[("type", "submit"), ("class", "btn btn-primary auth-submit")]).text("Create project").close("button")
         .close("form")
         .open("p", &[("id", "create-status"), ("class", "muted"), ("aria-live", "polite")]).close("p");
     // The script goes after the markup it fills, and by URL rather than inline: `shell::asset` is what puts the content hash on it, so a
