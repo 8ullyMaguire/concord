@@ -987,6 +987,9 @@ a.card { display: block; color: inherit; }
 
 .ranking-meta { margin-bottom: 1rem; font-size: 0.88rem; color: var(--muted, #64748b); }
 .table-scroll { overflow-x: auto; }
+/* Page review row 19: the 7-column ranking table scrolls 528px in a 350px viewport. */
+.table-scroll-hint { display: none; margin: .5rem 0 0; font-size: .8rem; color: var(--muted, #64748b); }
+@media (max-width: 720px) { .table-scroll-hint { display: block; } }
 .ranking-table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
 .ranking-table th {
   text-align: left;

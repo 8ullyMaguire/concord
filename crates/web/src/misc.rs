@@ -103,6 +103,7 @@ pub async fn ranking(
   </div>
   <a class="btn btn-primary" href="/projects/{slug}/rank">Cast more votes</a>
 </div>
+<p class="table-scroll-hint">The ranking table scrolls sideways on narrow screens.</p>
 <div id="ranking-root" aria-busy="true" data-can-moderate="{can_moderate}">
 <script src="{skeleton}"></script>
   <div class="empty-state"><p class="empty-state-title">Loading the ranking&hellip;</p></div>
