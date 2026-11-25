@@ -46,4 +46,4 @@ above, not an invented test line.
 Build/deploy deliberately not run: nothing changed, and no deploy is allowed on
 this branch. Live site still serves `065e0a9`.
 
-Commit: see the Done entry in `docs/plans/page-review-ledger.md`.
+Commit: 7ae917b (see the Done entry in `docs/plans/page-review-ledger.md`).
