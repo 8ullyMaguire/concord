@@ -68,4 +68,4 @@ python3 -m unittest tests.unit.test_page_review_search -v
 # GREEN: Ran 3 tests in 0.004s — OK
 ```
 
-Commit: see the Done entry in `docs/plans/page-review-ledger.md`.
+Commit: ca4b846 (see the Done entry in `docs/plans/page-review-ledger.md`).
