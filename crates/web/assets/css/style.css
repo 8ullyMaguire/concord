@@ -2501,6 +2501,14 @@ a.curation-target:hover { text-decoration: underline; }
 .site-nav .nav-group { display: inline-flex; align-items: center; gap: 0.1rem; }
 .site-nav .nav-group-label { font-size: 0.66rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--slate-500); padding: 0 0.35rem; }
 .site-nav .nav-separator { width: 1px; height: 24px; background: var(--slate-200); margin: 0 0.25rem; }
+/* Page review row 1: at 390px the decorative EXPLORE label painted at x=-71 and
+   COMMUNITY overlapped the 36px brand tile (measured in the live DOM). The groups
+   keep their aria-labels, so only the visual labels and separator go away on a
+   phone; all nine links stay. Header height fell 177px -> 149px with the rule
+   injected live, and desktop was unchanged. */
+@media (max-width: 720px) {
+  .site-nav .nav-group-label, .site-nav .nav-separator { display: none; }
+}
 .site-footer { text-align: left; }
 .site-footer .footer-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; margin-bottom: 1rem; text-align: left; }
 .site-footer .footer-grid h2 { margin: 0 0 0.35rem; font-size: 0.76rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink); }
