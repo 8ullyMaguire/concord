@@ -656,6 +656,12 @@ a.card { display: block; color: inherit; }
    the shared .btn rule, under the 44px tap target used elsewhere on the site. */
 .empty-state .btn { min-height: 44px; }
 
+/* Page review row 5: the Scout seed form used browser-default 201x78 textarea,
+   185x21 input and 60x21 submit inside a 1120px form. Reuse the site's form
+   classes; cap the form so a full-width field is not a full-page field. */
+#scout-seed-form { max-width: 46rem; }
+#scout-seed-form .btn { min-height: 44px; }
+
 .empty-state-icon { font-size: 2.5rem; margin-bottom: 0.5rem; opacity: 0.5; }
 
 .empty-state-title { font-size: 1rem; font-weight: 500; color: var(--ink); margin-bottom: 0.25rem; }

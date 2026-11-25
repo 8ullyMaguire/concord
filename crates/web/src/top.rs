@@ -315,8 +315,9 @@ pub async fn scout(State(pool): State<PgPool>, headers: HeaderMap) -> Response {
         .close("p")
         .open("p", &[("class", "muted"), ("data-capabilities", &catalogue.len().to_string())])
         .text(&format!(
-            "Scout compares against {} capability(ies) the catalogue has registered.",
-            catalogue.len()
+            "Scout compares against {} {} the catalogue has registered.",
+            catalogue.len(),
+            if catalogue.len() == 1 { "capability" } else { "capabilities" }
         ))
         .close("p");
     if catalogue.is_empty() {
@@ -331,11 +332,9 @@ pub async fn scout(State(pool): State<PgPool>, headers: HeaderMap) -> Response {
     body.raw(r##"<div id="scout-root" aria-busy="true">
       <section id="scout-seed">
         <form id="scout-seed-form">
-          <label for="scout-seed-text">Your idea</label>
-          <textarea id="scout-seed-text" name="idea" rows="4"></textarea>
-          <label for="scout-exclude">Exclude projects</label>
-          <input id="scout-exclude" name="exclude" type="text" />
-          <button type="submit">Scout it</button>
+          <label class="field" for="scout-seed-text"><span>Your idea</span><textarea class="textarea" id="scout-seed-text" name="idea" rows="4" placeholder="Describe the tool or capability you want to build — what should it do?"></textarea></label>
+          <label class="field" for="scout-exclude"><span>Exclude projects</span><input class="input" id="scout-exclude" name="exclude" type="text" placeholder="Optional: project slugs, comma separated" /></label>
+          <button class="btn btn-primary" type="submit">Scout it</button>
         </form>
       </section>
       <div id="scout-error" role="status" aria-live="polite" hidden></div>
