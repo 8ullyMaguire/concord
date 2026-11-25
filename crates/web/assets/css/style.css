@@ -2331,6 +2331,14 @@ a.curation-target:hover { text-decoration: underline; }
 /* Page review row 20: title 185x21, date 124x24, create button 138x32 grey. */
 .ms-create input { min-height: 44px; }
 .ms-create button[type=submit] { min-height: 44px; background: var(--indigo); color: #fff; }
+/* Page review row 21: criteria fields measured 21px, select 19px, buttons 32px, checks 13px. */
+#criteria-root .crit-save input { min-height: 44px; }
+#criteria-root .crit-create input { min-height: 44px; }
+#criteria-root .crit-create select { min-height: 44px; }
+#criteria-root .crit-actions .btn { min-height: 44px; }
+#criteria-root .crit-save .btn { min-height: 44px; }
+#criteria-root .crit-create .btn { min-height: 44px; }
+#criteria-root .crit-check { display: inline-flex; align-items: center; min-height: 44px; }
 .ms-error { color: #b91c1c; font-size: 0.85rem; }
 .ms-group { font-size: 1rem; margin: 1.25rem 0 0.5rem; }
 .ms-features { list-style: none; padding: 0; margin: 0; }
