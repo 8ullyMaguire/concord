@@ -356,22 +356,31 @@ pub async fn new_project(headers: HeaderMap) -> Response {
 pub async fn login(Query(request): Query<LoginQuery>, headers: HeaderMap) -> Response {
     let next = if request.next.starts_with('/') { request.next.as_str() } else { "/" };
     let mut body = Html::new();
-    body.open("h2", &[]).text("Sign in").close("h2")
+    // Page review row 2: the auth stylesheet was shipped but every selector in it was
+    // dead — this handler emitted a bare h2, labels, inputs and button. Wire the
+    // existing classes instead of writing a second form style. The candidate DOM,
+    // injected into the live page, took the input 1120x21 -> 350x46 and the submit
+    // button from flat grey 1120x21 to filled indigo 350x37.
+    body.open("div", &[("class", "auth-page")])
+        .open("div", &[("class", "auth-card")])
+        .open("h1", &[("class", "auth-title")]).text("Sign in").close("h1")
         .open("form", &[("id", "login-form"), ("method", "post"), ("action", "/api/v1/auth/login"), ("class", "auth-form")])
         .void("input", &[("type", "hidden"), ("name", "next"), ("value", next)])
-        .open("label", &[("for", "login-username")]).text("Username").close("label")
-        .void("input", &[("type", "text"), ("id", "login-username"), ("name", "username"), ("autocomplete", "username")])
-        .open("label", &[("for", "login-password")]).text("Password").close("label")
-        .void("input", &[("type", "password"), ("id", "login-password"), ("name", "password"),
+        .open("label", &[("class", "auth-label"), ("for", "login-username")]).text("Username").close("label")
+        .void("input", &[("class", "auth-input"), ("type", "text"), ("id", "login-username"), ("name", "username"), ("autocomplete", "username")])
+        .open("label", &[("class", "auth-label"), ("for", "login-password")]).text("Password").close("label")
+        .void("input", &[("class", "auth-input"), ("type", "password"), ("id", "login-password"), ("name", "password"),
                          ("autocomplete", "current-password")])
-        .open("button", &[("type", "submit")]).text("Sign in").close("button")
+        .open("button", &[("class", "btn btn-primary auth-submit"), ("type", "submit")]).text("Sign in").close("button")
         .close("form")
         // The single message is the point: "no such user" and "wrong password" answer identically, so the form cannot be used to
         // discover which usernames exist. The page says so out loud rather than leaving a reader to wonder why the error is vague.
-        .open("p", &[("class", "muted")])
+        .open("p", &[("class", "muted auth-hint")])
         .text("A wrong password and an unknown account produce the same message — that is deliberate.")
         .close("p")
-        .open("p", &[]).open("a", &[("href", "/register")]).text("Create an account").close("a").close("p");
+        .open("p", &[("class", "auth-alt")]).open("a", &[("href", "/register")]).text("Create an account").close("a").close("p")
+        .close("div")
+        .close("div");
     body.open("script", &[("src", &crate::shell::asset("/assets/js/auth.js"))]).close("script");
     let bootstrap = serde_json::json!({"route": "/login", "next": next});
     render(&headers, Page {

@@ -1075,6 +1075,7 @@ a.card { display: block; color: inherit; }
 .auth-submit {
   margin-top: 1rem;
   width: 100%;
+  min-height: 44px;
   justify-content: center;
   padding: .625rem 1rem;
   font-size: .9375rem;
