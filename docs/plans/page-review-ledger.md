@@ -29,49 +29,49 @@ Opened 2026-11-25. Scope: every page of the live site, including signed-in surfa
 | 5 | `/scout` — Scout | 203f9ee | `python3 -m unittest tests.unit.test_page_review_scout -v` → RED before, GREEN after; candidate DOM: textarea 201x78→736x108, submit 60x21 grey→79x44 indigo, labels above fields, overflow 0, `capability(ies)`→`capabilities` |
 | 6 | `/finder` — Finder | 73c1546 | `python3 -m unittest tests.unit.test_page_review_finder -v` → RED before, GREEN after; candidate DOM: input 185x21→736x41, submit 92x21→88x44, h1 added, dev copy replaced, overflow 0; submit colour UNVERIFIED |
 | 7 | `/search` — Search | ca4b846 | `python3 -m unittest tests.unit.test_page_review_search -v` → RED before, GREEN after; candidate DOM: tag accessible name null→'Tag filter', 101-char hint added, main text 2562→2665 chars, overflow 0 |
+| 8 | `/projects` — Projects | c920de2 | `python3 -m unittest tests.unit.test_page_review_projects -v` → RED before, GREEN after; candidate DOM: lede 28→71 chars stating all 75 shown in added order, mobile lede 26→51px, overflow 0, cards/CSS untouched |
 
-*(31 pages open)*
+*(30 pages open)*
 
 
 ## Open pages
 
 | # | page | gate | status |
 |---:|---|---|---|
-| 1 | `/projects` — Projects | screenshot at desktop and phone width + live DOM read + verdict | OPEN |
-| 2 | `/projects/new` — New project | screenshot at desktop and phone width + live DOM read + verdict | OPEN |
-| 3 | `/taxonomy` — Taxonomy | screenshot at desktop and phone width + live DOM read + verdict | OPEN |
-| 4 | `/stats` — Statistics | screenshot at desktop and phone width + live DOM read + verdict | OPEN |
-| 5 | `/curation` — Curation | screenshot at desktop and phone width + live DOM read + verdict | OPEN |
-| 6 | `/adopt` — Adopt | screenshot at desktop and phone width + live DOM read + verdict | OPEN |
-| 7 | `/contribute` — Contribute | screenshot at desktop and phone width + live DOM read + verdict | OPEN |
-| 8 | `/lists` — Global lists link from nav | screenshot at desktop and phone width + live DOM read + verdict | OPEN |
-| 9 | `/projects/concord` — Project overview | screenshot at desktop and phone width + live DOM read + verdict | OPEN |
-| 10 | `/projects/concord/board` — Board | screenshot at desktop and phone width + live DOM read + verdict | OPEN |
-| 11 | `/projects/concord/rank` — Vote / rank | screenshot at desktop and phone width + live DOM read + verdict | OPEN |
-| 12 | `/projects/concord/ranking` — Ranking | screenshot at desktop and phone width + live DOM read + verdict | OPEN |
-| 13 | `/projects/concord/roadmap` — Roadmap | screenshot at desktop and phone width + live DOM read + verdict | OPEN |
-| 14 | `/projects/concord/criteria` — Criteria | screenshot at desktop and phone width + live DOM read + verdict | OPEN |
-| 15 | `/projects/concord/consensus` — Consensus | screenshot at desktop and phone width + live DOM read + verdict | OPEN |
-| 16 | `/projects/concord/merge` — Merge requests | screenshot at desktop and phone width + live DOM read + verdict | OPEN |
-| 17 | `/projects/concord/documents` — Documents | screenshot at desktop and phone width + live DOM read + verdict | OPEN |
-| 18 | `/projects/concord/requests` — Requests (empty) | screenshot at desktop and phone width + live DOM read + verdict | OPEN |
-| 19 | `/projects/concord/requests/1` — Request detail (no instance) | screenshot at desktop and phone width + live DOM read + verdict | OPEN |
-| 20 | `/projects/concord/lists` — Lists | screenshot at desktop and phone width + live DOM read + verdict | OPEN |
-| 21 | `/projects/concord/lists/2` — List detail | screenshot at desktop and phone width + live DOM read + verdict | OPEN |
-| 22 | `/projects/concord/features/5755` — Feature detail | screenshot at desktop and phone width + live DOM read + verdict | OPEN |
-| 23 | `/projects/concord/complaints/2380` — Complaint detail | screenshot at desktop and phone width + live DOM read + verdict | OPEN |
-| 24 | `/projects/concord/milestones/1` — Milestone detail (no instance) | screenshot at desktop and phone width + live DOM read + verdict | OPEN |
-| 25 | `/projects/concord/audit` — Audit log | screenshot at desktop and phone width + live DOM read + verdict | OPEN |
-| 26 | `/projects/concord/settings` — Settings | screenshot at desktop and phone width + live DOM read + verdict | OPEN |
-| 27 | `/this-route-does-not-exist` — Deliberate 404 | screenshot at desktop and phone width + live DOM read + verdict | OPEN |
-| 28 | `/ (signed in)` — Home with a session | screenshot at desktop and phone width + live DOM read + verdict | OPEN |
-| 29 | `/notifications (signed in)` — Notifications with a session | screenshot at desktop and phone width + live DOM read + verdict | OPEN |
-| 30 | `/projects/concord/settings (signed in)` — Project settings with a session | screenshot at desktop and phone width + live DOM read + verdict | OPEN |
-| 31 | `/projects/concord/board (signed in)` — Board with a session | screenshot at desktop and phone width + live DOM read + verdict | OPEN |
+| 1 | `/projects/new` — New project | screenshot at desktop and phone width + live DOM read + verdict | OPEN |
+| 2 | `/taxonomy` — Taxonomy | screenshot at desktop and phone width + live DOM read + verdict | OPEN |
+| 3 | `/stats` — Statistics | screenshot at desktop and phone width + live DOM read + verdict | OPEN |
+| 4 | `/curation` — Curation | screenshot at desktop and phone width + live DOM read + verdict | OPEN |
+| 5 | `/adopt` — Adopt | screenshot at desktop and phone width + live DOM read + verdict | OPEN |
+| 6 | `/contribute` — Contribute | screenshot at desktop and phone width + live DOM read + verdict | OPEN |
+| 7 | `/lists` — Global lists link from nav | screenshot at desktop and phone width + live DOM read + verdict | OPEN |
+| 8 | `/projects/concord` — Project overview | screenshot at desktop and phone width + live DOM read + verdict | OPEN |
+| 9 | `/projects/concord/board` — Board | screenshot at desktop and phone width + live DOM read + verdict | OPEN |
+| 10 | `/projects/concord/rank` — Vote / rank | screenshot at desktop and phone width + live DOM read + verdict | OPEN |
+| 11 | `/projects/concord/ranking` — Ranking | screenshot at desktop and phone width + live DOM read + verdict | OPEN |
+| 12 | `/projects/concord/roadmap` — Roadmap | screenshot at desktop and phone width + live DOM read + verdict | OPEN |
+| 13 | `/projects/concord/criteria` — Criteria | screenshot at desktop and phone width + live DOM read + verdict | OPEN |
+| 14 | `/projects/concord/consensus` — Consensus | screenshot at desktop and phone width + live DOM read + verdict | OPEN |
+| 15 | `/projects/concord/merge` — Merge requests | screenshot at desktop and phone width + live DOM read + verdict | OPEN |
+| 16 | `/projects/concord/documents` — Documents | screenshot at desktop and phone width + live DOM read + verdict | OPEN |
+| 17 | `/projects/concord/requests` — Requests (empty) | screenshot at desktop and phone width + live DOM read + verdict | OPEN |
+| 18 | `/projects/concord/requests/1` — Request detail (no instance) | screenshot at desktop and phone width + live DOM read + verdict | OPEN |
+| 19 | `/projects/concord/lists` — Lists | screenshot at desktop and phone width + live DOM read + verdict | OPEN |
+| 20 | `/projects/concord/lists/2` — List detail | screenshot at desktop and phone width + live DOM read + verdict | OPEN |
+| 21 | `/projects/concord/features/5755` — Feature detail | screenshot at desktop and phone width + live DOM read + verdict | OPEN |
+| 22 | `/projects/concord/complaints/2380` — Complaint detail | screenshot at desktop and phone width + live DOM read + verdict | OPEN |
+| 23 | `/projects/concord/milestones/1` — Milestone detail (no instance) | screenshot at desktop and phone width + live DOM read + verdict | OPEN |
+| 24 | `/projects/concord/audit` — Audit log | screenshot at desktop and phone width + live DOM read + verdict | OPEN |
+| 25 | `/projects/concord/settings` — Settings | screenshot at desktop and phone width + live DOM read + verdict | OPEN |
+| 26 | `/this-route-does-not-exist` — Deliberate 404 | screenshot at desktop and phone width + live DOM read + verdict | OPEN |
+| 27 | `/ (signed in)` — Home with a session | screenshot at desktop and phone width + live DOM read + verdict | OPEN |
+| 28 | `/notifications (signed in)` — Notifications with a session | screenshot at desktop and phone width + live DOM read + verdict | OPEN |
+| 29 | `/projects/concord/settings (signed in)` — Project settings with a session | screenshot at desktop and phone width + live DOM read + verdict | OPEN |
+| 30 | `/projects/concord/board (signed in)` — Board with a session | screenshot at desktop and phone width + live DOM read + verdict | OPEN |
 
 ## Blocked
 
 | # | page | blocked on | exact unblock |
 |---:|---|---|---|
 
-*(none — 31 pages open)*
+*(none — 30 pages open)*

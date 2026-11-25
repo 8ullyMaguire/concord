@@ -67,4 +67,4 @@ Build/deploy deliberately not run: Rust changed, this host cannot compile the
 project (glibc mismatch); live site still serves `065e0a9`. Compile on thinkcentre
 before any deploy.
 
-Commit: see the Done entry in `docs/plans/page-review-ledger.md`.
+Commit: c920de2 (see the Done entry in `docs/plans/page-review-ledger.md`).
