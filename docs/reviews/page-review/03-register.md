@@ -67,4 +67,4 @@ Build/deploy deliberately not run: Rust handler changed and this host cannot com
 project (glibc mismatch); the live site still serves `065e0a9`. Compile on thinkcentre
 before any deploy.
 
-Commit: see the Done entry in `docs/plans/page-review-ledger.md`.
+Commit: 0078cc2 (see the Done entry in `docs/plans/page-review-ledger.md`).
