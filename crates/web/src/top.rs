@@ -145,9 +145,16 @@ pub async fn search(
 /// answer raw JSON because the API fallback caught it; the page now says where lists live.
 pub async fn lists(headers: HeaderMap) -> Response {
     let mut body = Html::new();
-    body.open("h1", &[]).text("Lists").close("h1")
-        .open("p", &[]).text("Lists belong to projects. Open a project and use its Lists tab to browse or rank one.").close("p")
-        .open("a", &[("href", "/projects"), ("class", "btn btn-secondary")]).text("Browse projects").close("a");
+    body.open("div", &[("class", "page-head")])
+        .open("div", &[("class", "page-head-main")])
+        .open("span", &[("class", "page-eyebrow")]).text("Navigate").close("span")
+        .open("h1", &[("class", "page-title-lg")]).text("Lists").close("h1")
+        .open("p", &[("class", "page-lede")])
+        .text("Lists belong to projects. Open a project and use its Lists tab to browse or rank one.")
+        .close("p")
+        .open("a", &[("href", "/projects"), ("class", "btn btn-secondary")]).text("Browse projects").close("a")
+        .close("div")
+        .close("div");
     render(&headers, Page {
         title: "Lists",
         path: "/lists",

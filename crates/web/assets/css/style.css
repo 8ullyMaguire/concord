@@ -382,6 +382,8 @@ a.card { display: block; color: inherit; }
 }
 
 .btn svg { height: 1rem; width: 1rem; }
+/* Page review row 15: the /lists landing CTA measured 141x40px. */
+.page-head .btn { min-height: 44px; }
 
 .btn-primary { background: var(--indigo); color: #fff; }
 .btn-primary:hover { background: var(--indigo-hover); }
