@@ -1146,6 +1146,11 @@ a.card { display: block; color: inherit; }
    feature has no pain score and therefore never ranks. */
 .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 1rem; }
 @media (max-width: 860px) { .form-grid { grid-template-columns: 1fr; } }
+/* Page review row 23: the merge select's longest option forced a 453px track in a 350px form. */
+@media (max-width: 860px) { #merge-create-form { grid-template-columns: minmax(0, 1fr); } }
+#merge-create-form select { min-width: 0; max-width: 100%; min-height: 44px; }
+#merge-create-form input { min-width: 0; max-width: 100%; min-height: 44px; }
+#merge-create-form button[type=submit] { min-height: 44px; }
 
 .form-title { font-size: 1rem; margin: 0 0 0.35rem; }
 .form-note { font-size: 0.8rem; color: var(--muted, #64748b); line-height: 1.5; margin: 0 0 0.9rem; }
