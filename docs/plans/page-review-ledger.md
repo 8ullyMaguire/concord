@@ -49,29 +49,29 @@ Opened 2026-11-25. Scope: every page of the live site, including signed-in surfa
 | 25 | `/projects/concord/requests` — Requests (empty) | 729020c | `python3 -m unittest tests.unit.test_page_review_requests -v` → RED before, GREEN after; candidate DOM: h1 0→1, empty state shifted 33/34px, main text 230→239 chars, overflow 0 |
 | 26 | `/projects/concord/requests/1` — Request detail (no instance) | d691f11 | `python3 -m unittest tests.unit.test_page_review_request_detail -v` → RED before, GREEN after; candidate DOM: h1 0→1, back link 0→1 at 44px, main text 147→182 chars, HTTP 404 and overflow 0 unchanged |
 | 27 | `/projects/concord/lists` — Lists | ee0d555 | `python3 -m unittest tests.unit.test_page_review_lists_index -v` → RED before, GREEN after; candidate DOM: h1 0→1, card links 25→44px, 2 cards and 0 overflow unchanged |
+| 28 | `/projects/concord/lists/2` — List detail | 538213f | `python3 -m unittest tests.unit.test_page_review_list_detail -v` → RED before, GREEN after; candidate DOM: static rows 1→0, JS rows 25 unchanged, main text 35,224→9,107 chars, doc 36,350→10,826px at 390, overflow 0 |
 
-*(11 pages open)*
+*(10 pages open)*
 
 
 ## Open pages
 
 | # | page | gate | status |
 |---:|---|---|---|
-| 1 | `/projects/concord/lists/2` — List detail | screenshot at desktop and phone width + live DOM read + verdict | OPEN |
-| 2 | `/projects/concord/features/5755` — Feature detail | screenshot at desktop and phone width + live DOM read + verdict | OPEN |
-| 3 | `/projects/concord/complaints/2380` — Complaint detail | screenshot at desktop and phone width + live DOM read + verdict | OPEN |
-| 4 | `/projects/concord/milestones/1` — Milestone detail (no instance) | screenshot at desktop and phone width + live DOM read + verdict | OPEN |
-| 5 | `/projects/concord/audit` — Audit log | screenshot at desktop and phone width + live DOM read + verdict | OPEN |
-| 6 | `/projects/concord/settings` — Settings | screenshot at desktop and phone width + live DOM read + verdict | OPEN |
-| 7 | `/this-route-does-not-exist` — Deliberate 404 | screenshot at desktop and phone width + live DOM read + verdict | OPEN |
-| 8 | `/ (signed in)` — Home with a session | screenshot at desktop and phone width + live DOM read + verdict | OPEN |
-| 9 | `/notifications (signed in)` — Notifications with a session | screenshot at desktop and phone width + live DOM read + verdict | OPEN |
-| 10 | `/projects/concord/settings (signed in)` — Project settings with a session | screenshot at desktop and phone width + live DOM read + verdict | OPEN |
-| 11 | `/projects/concord/board (signed in)` — Board with a session | screenshot at desktop and phone width + live DOM read + verdict | OPEN |
+| 1 | `/projects/concord/features/5755` — Feature detail | screenshot at desktop and phone width + live DOM read + verdict | OPEN |
+| 2 | `/projects/concord/complaints/2380` — Complaint detail | screenshot at desktop and phone width + live DOM read + verdict | OPEN |
+| 3 | `/projects/concord/milestones/1` — Milestone detail (no instance) | screenshot at desktop and phone width + live DOM read + verdict | OPEN |
+| 4 | `/projects/concord/audit` — Audit log | screenshot at desktop and phone width + live DOM read + verdict | OPEN |
+| 5 | `/projects/concord/settings` — Settings | screenshot at desktop and phone width + live DOM read + verdict | OPEN |
+| 6 | `/this-route-does-not-exist` — Deliberate 404 | screenshot at desktop and phone width + live DOM read + verdict | OPEN |
+| 7 | `/ (signed in)` — Home with a session | screenshot at desktop and phone width + live DOM read + verdict | OPEN |
+| 8 | `/notifications (signed in)` — Notifications with a session | screenshot at desktop and phone width + live DOM read + verdict | OPEN |
+| 9 | `/projects/concord/settings (signed in)` — Project settings with a session | screenshot at desktop and phone width + live DOM read + verdict | OPEN |
+| 10 | `/projects/concord/board (signed in)` — Board with a session | screenshot at desktop and phone width + live DOM read + verdict | OPEN |
 
 ## Blocked
 
 | # | page | blocked on | exact unblock |
 |---:|---|---|---|
 
-*(none — 11 pages open)*
+*(none — 10 pages open)*
