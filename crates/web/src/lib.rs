@@ -500,13 +500,16 @@ async fn project_overview(
     header.open("header", &[("class", "detail-header")]);
     header.open("div", &[]);
     header.open("span", &[("class", "page-eyebrow")]).text("Project").close("span");
-    header.open("h1", &[("class", "page-title")]).text(&project.name);
+    header.open("h1", &[("class", "page-title")]).text(&project.name).close("h1");
+    // Page review row 16: the h1 used to contain the name, a slug badge duplicating it and
+    // the stage badge, so its accessible name was `concord concord sprout`. Tags are metadata.
+    header.open("div", &[("class", "detail-meta")]);
     header.open("span", &[("class", "badge badge-slate")])
         .text(&format!(" {}", project.slug))
         .close("span");
     stage_badge(&mut header, &project);
     ai_badge(&mut header, &project);
-    header.close("h1");
+    header.close("div");
     let subtitle = if project.description.trim().is_empty() { "No description yet." } else { project.description.as_str() };
     header.open("p", &[("class", "page-subtitle")]).text(subtitle).close("p");
     header.close("div");

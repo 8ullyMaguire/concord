@@ -2473,6 +2473,7 @@ a.curation-target:hover { text-decoration: underline; }
 .tags[data-cloud="1"] a { min-height: 44px; }
 
 .detail-header .page-eyebrow { margin-bottom: .5rem; }
+.detail-header .detail-meta { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .5rem; }
 .detail-header .page-title { font-size: clamp(1.8rem, 3vw, 2.4rem); line-height: 1.15; }
 .detail-header .badge { vertical-align: middle; }
 .detail-tabs { gap: .25rem; overflow-x: auto; border-bottom: 1px solid var(--slate-200); padding-bottom: .25rem; }
