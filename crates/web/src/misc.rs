@@ -394,22 +394,28 @@ pub async fn login(Query(request): Query<LoginQuery>, headers: HeaderMap) -> Res
 /// `/register` — the form that turns a guest into an account, in place.
 pub async fn register(headers: HeaderMap) -> Response {
     let mut body = Html::new();
-    body.open("h2", &[]).text("Create an account").close("h2")
+    // Page review row 3: same dead auth stylesheet as /login, wired the same way so the
+    // two auth pages share one design. ids and the guest-identity copy are unchanged.
+    body.open("div", &[("class", "auth-page")])
+        .open("div", &[("class", "auth-card")])
+        .open("h1", &[("class", "auth-title")]).text("Create an account").close("h1")
         .open("form", &[("id", "register-form"), ("method", "post"), ("action", "/api/v1/auth/register"), ("class", "auth-form")])
-        .open("label", &[("for", "reg-username")]).text("Username").close("label")
-        .void("input", &[("type", "text"), ("id", "reg-username"), ("name", "username"), ("autocomplete", "username")])
-        .open("label", &[("for", "reg-display")]).text("Display name").close("label")
-        .void("input", &[("type", "text"), ("id", "reg-display"), ("name", "display_name")])
-        .open("label", &[("for", "reg-password")]).text("Password").close("label")
-        .void("input", &[("type", "password"), ("id", "reg-password"), ("name", "password"),
+        .open("label", &[("class", "auth-label"), ("for", "reg-username")]).text("Username").close("label")
+        .void("input", &[("class", "auth-input"), ("type", "text"), ("id", "reg-username"), ("name", "username"), ("autocomplete", "username")])
+        .open("label", &[("class", "auth-label"), ("for", "reg-display")]).text("Display name").close("label")
+        .void("input", &[("class", "auth-input"), ("type", "text"), ("id", "reg-display"), ("name", "display_name")])
+        .open("label", &[("class", "auth-label"), ("for", "reg-password")]).text("Password").close("label")
+        .void("input", &[("class", "auth-input"), ("type", "password"), ("id", "reg-password"), ("name", "password"),
                          ("autocomplete", "new-password")])
-        .open("button", &[("type", "submit")]).text("Create account").close("button")
+        .open("button", &[("class", "btn btn-primary auth-submit"), ("type", "submit")]).text("Create account").close("button")
         .close("form")
         // Registering in place is a promise the store keeps: a guest who registers KEEPS their identity, so their votes and filings are
         // not orphaned. A reader who does not know that will assume registering starts them over.
-        .open("p", &[("class", "muted")])
+        .open("p", &[("class", "muted auth-hint")])
         .text("If you have been reading as a guest, registering keeps your identity: your votes and filings stay yours.")
-        .close("p");
+        .close("p")
+        .close("div")
+        .close("div");
     body.open("script", &[("src", &crate::shell::asset("/assets/js/auth.js"))]).close("script");
     let bootstrap = serde_json::json!({"route": "/register"});
     render(&headers, Page {
