@@ -161,20 +161,42 @@ pub async fn contribute(State(pool): State<PgPool>, headers: HeaderMap) -> Respo
             break;
         }
     }
+    let mut grouped: Vec<(String, String, Vec<String>)> = Vec::new();
+    for (slug, name, title) in &rows {
+        if let Some(group) = grouped.iter_mut().find(|(group_slug, _, _)| group_slug == slug) {
+            group.2.push(title.clone());
+        } else {
+            grouped.push((slug.clone(), name.clone(), vec![title.clone()]));
+        }
+    }
     let mut body = Html::new();
-    if rows.is_empty() {
+    body.open("div", &[("class", "page-head")])
+        .open("div", &[("class", "page-head-main")])
+        .open("span", &[("class", "page-eyebrow")]).text("Help out").close("span")
+        .open("h1", &[("class", "page-title-lg")]).text("Contribute").close("h1")
+        .open("p", &[("class", "page-lede")])
+        .text("Open work items from projects you can read, grouped by project. Pick one, then sign in to vote or claim it.")
+        .close("p")
+        .close("div")
+        .close("div");
+    if grouped.is_empty() {
         body.open("p", &[("class", "empty")])
             .text("No project is offering work right now. Work items appear when a maintainer claims a feature and leaves it open.")
             .close("p");
     } else {
-        body.open("ul", &[("class", "rows")]);
-        for (slug, name, title) in &rows {
-            body.open("li", &[])
-                .open("a", &[("href", &format!("/projects/{slug}/board"))]).text(title).close("a")
-                .open("span", &[("class", "muted")]).text(&format!(" · {name}")).close("span")
-                .close("li");
+        for (slug, name, titles) in &grouped {
+            body.open("h2", &[]).text(name.as_str()).close("h2")
+                .open("p", &[("class", "muted small")])
+                .text(&format!("{} open {}", titles.len(), if titles.len() == 1 { "item" } else { "items" }))
+                .close("p")
+                .open("ul", &[("class", "rows")]);
+            for title in titles {
+                body.open("li", &[])
+                    .open("a", &[("href", &format!("/projects/{slug}/board"))]).text(title).close("a")
+                    .close("li");
+            }
+            body.close("ul");
         }
-        body.close("ul");
     }
     body.open("p", &[("class", "muted")])
         .text("Sign in to vote, claim work or file a field report.")
