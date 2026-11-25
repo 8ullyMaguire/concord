@@ -69,9 +69,16 @@ pub async fn search(
         .open("label", &[("for", "q")]).text("Search projects").close("label")
         .void("input", &[("type", "search"), ("id", "q"), ("name", "q"), ("value", &request.q),
                          ("placeholder", "name, description, tag or language")])
-        .void("input", &[("type", "text"), ("name", "tag"), ("value", &request.tag), ("placeholder", "tag")])
+        .void("input", &[("type", "text"), ("name", "tag"), ("value", &request.tag), ("placeholder", "tag"),
+                         ("aria-label", "Tag filter")])
         .open("button", &[("type", "submit"), ("class", "btn btn-primary")]).text("Search").close("button")
         .close("form");
+
+    // Page review row 7: the text box and the tag filter had no explanation of
+    // how they combine; one reader cannot infer whether tag replaces or narrows.
+    body.open("p", &[("class", "form-hint")])
+        .text("The tag filter narrows the name, description and tag results; leave it blank to search every project.")
+        .close("p");
 
     body.open("p", &[("class", "muted"), ("data-total", &result.total.to_string())])
         // An empty query is a BROWSE, not an error: the search read has no `WHERE` when the query is empty, so the page lists the
