@@ -2181,6 +2181,9 @@ fieldset legend {
    layout rather than inside it: the layout is rebuilt on every render, and a control
    inside it would be destroyed on load. */
 .doc-search { margin: 0 0 1.1rem; max-width: 44rem; }
+/* Page review row 24: search measured 350x37 and reader actions 133x40/134x40. */
+.doc-search .input { min-height: 44px; }
+.doc-head .detail-actions .btn { min-height: 44px; }
 .doc-search-row { display: flex; gap: 0.5rem; align-items: stretch; }
 .doc-search-row input[type="search"] {
   flex: 1 1 auto;
