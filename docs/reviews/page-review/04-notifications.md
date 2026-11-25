@@ -65,4 +65,4 @@ Build/deploy deliberately not run: Rust handler and CSS changed, this host canno
 the project (glibc mismatch); live site still serves `065e0a9`. Compile on thinkcentre
 before any deploy.
 
-Commit: see the Done entry in `docs/plans/page-review-ledger.md`.
+Commit: 6c550cb (see the Done entry in `docs/plans/page-review-ledger.md`).
