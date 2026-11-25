@@ -43,6 +43,10 @@
   // tell shows a sentence the visitor can act on, in a bar that does not depend on
   // the page having an error slot of its own.
   function tell(message, options) {
+    // Page review row 29: the cookie notice already says interactions are off
+    // until accepted. Showing this courtesy bar too cost 71px of phone viewport
+    // and pushed the site nav down; other messages are still shown.
+    if (message === CONSENT_REQUIRED && document.querySelector('.cookie-notice')) return;
     var el = document.getElementById('concord-message');
     if (!el) {
       el = document.createElement('div');
