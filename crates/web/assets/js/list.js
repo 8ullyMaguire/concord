@@ -202,6 +202,11 @@
     view.page = Math.max(0, Math.min(view.page, pages - 1));
     var visible = entries.slice(view.page * PAGE_SIZE, (view.page + 1) * PAGE_SIZE);
     root.removeAttribute("aria-busy");
+    // Page review row 28: the server copy stays for readers without JS, but once
+    // the interactive view is drawn the flat 463-row list is a second, redundant
+    // copy. Removing it here keeps the no-JavaScript fallback intact.
+    var staticEntries = document.querySelector("main.container > ul.entries");
+    if (staticEntries) staticEntries.remove();
     var controls = el("div", { class: "list-controls" }, [
       el("label", { class: "visually-hidden", for: "list-filter" }, "Filter entries by title"),
       el("input", { id: "list-filter", type: "search", placeholder: "Filter entries by title", value: view.filter }),
