@@ -170,6 +170,10 @@ pub async fn request(
 /// The page for a request that is not there: the project's shell with an empty mount, served as 404.
 fn missing_request(headers: &HeaderMap, project: &Project, slug: &str, id: i64) -> Response {
     let mut body = Html::new();
+    // Page review row 26: keep the honest 404 but give it a page title and a way
+    // back, outside the mount that requests.js replaces.
+    body.raw(r#"<h1 class="page-title">Request not found</h1>"#);
+    body.raw(&format!(r#"<a class="btn btn-secondary missing-request-back" href="/projects/{slug}/requests">Back to requests</a>"#));
     body.open("div", &[("id", "request-root"), ("aria-busy", "true")]);
     body.open("p", &[("class", "empty")]).text("Loading…").close("p");
     body.close("div");
