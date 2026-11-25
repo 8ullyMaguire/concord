@@ -652,6 +652,9 @@ a.card { display: block; color: inherit; }
 /* Empty state ---------------------------------------------------------------- */
 
 .empty-state { text-align: center; padding: 3rem 1rem; color: var(--slate-500); }
+/* Page review row 4: the notifications gate's only action measured 77x38 with
+   the shared .btn rule, under the 44px tap target used elsewhere on the site. */
+.empty-state .btn { min-height: 44px; }
 
 .empty-state-icon { font-size: 2.5rem; margin-bottom: 0.5rem; opacity: 0.5; }
 

@@ -265,9 +265,24 @@ pub async fn notifications(State(pool): State<PgPool>, headers: HeaderMap) -> Re
     };
     let body = if reader.is_none() {
         // An inbox is not public. Say so rather than printing an empty list that looks like "you have no notifications".
+        // Page review row 4: the old gate was 61 characters of main text with no h1 and a bare
+        // text link. Name the only two kinds the spec permits (feature_removed,
+        // complaint_rejected) instead of inventing activity the product does not produce.
         let mut anonymous = Html::new();
-        anonymous.open("p", &[]).text("Notifications are delivered to the signed-in reader.").close("p")
-            .open("p", &[]).open("a", &[("href", "/login")]).text("Sign in").close("a").close("p");
+        anonymous.open("div", &[("class", "page-head")])
+            .open("div", &[])
+            .open("p", &[("class", "breadcrumb")]).text("Your inbox").close("p")
+            .open("h1", &[]).text("Notifications").close("h1")
+            .open("p", &[("class", "lede")]).text("Decisions on your contributions, in one place.").close("p")
+            .close("div")
+            .close("div")
+            .open("div", &[("class", "empty-state")])
+            .open("p", &[("class", "empty-state-title")]).text("This inbox is private.").close("p")
+            .open("p", &[("class", "muted")])
+            .text("Sign in to see the only two notices Concord sends: an idea removed by a moderator, or a complaint rejected. Each carries the reason. Looking never marks them read — only the control does.")
+            .close("p")
+            .open("p", &[]).open("a", &[("href", "/login"), ("class", "btn btn-primary")]).text("Sign in").close("a").close("p")
+            .close("div");
         anonymous.finish()
     } else {
         format!(r#"<div class="page-head"><div>
