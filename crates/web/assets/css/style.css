@@ -637,6 +637,10 @@ a.card { display: block; color: inherit; }
   border-radius: 9999px;
 }
 
+/* Page review row 17: the filter measured 40px and the move selects 23px tall. */
+.board-controls input[type=search] { min-height: 44px; }
+#kanban-board select[id^="mv-"] { min-height: 44px; }
+
 .kanban-card {
   background: #fff;
   border: 1px solid var(--slate-200);
