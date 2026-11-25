@@ -323,6 +323,8 @@ main.container {
 .card-title { font-size: 1.125rem; font-weight: 600; color: var(--ink); overflow-wrap: anywhere; }
 
 .card-text { margin-top: 0.5rem; font-size: 0.875rem; line-height: 1.625; color: var(--slate-600); }
+/* Page review row 27: list card title links measured 25px tall. */
+.list-cards .card h3 a { display: inline-flex; align-items: center; min-height: 44px; }
 
 a.card { display: block; color: inherit; }
 

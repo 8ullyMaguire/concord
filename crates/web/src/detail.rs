@@ -199,6 +199,9 @@ pub async fn lists(
     let Some(project) = project_of(&pool, &slug).await else { return crate::not_found(&headers) };
     let rows = concord_db::criteria::lists(&pool, project.id).await.unwrap_or_default();
     let mut body = Html::new();
+    // Page review row 27: the JS cards had h3 titles but no page heading.
+    // Keep the h1 outside the mount so lists.js cannot remove it.
+    body.raw(r#"<h1 class="page-title">Lists</h1>"#);
     // The reference's mount and its script: the page rendered a server-side list and loaded nothing, so `lists.js` never ran and
     // `#lists-root` did not exist — a reader could see the lists and not make one. The list stays inside the mount for a reader without
     // JavaScript.
