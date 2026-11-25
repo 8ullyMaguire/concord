@@ -65,4 +65,4 @@ Decision recorded: hide decorative labels rather than add a mobile menu. Rejecte
 hamburger drawer — it hides nine destinations the 2026-11-20 review deliberately kept
 visible (D-224), and is a full header rewrite, not the smallest reversible change.
 
-Commit: see the Done entry in `docs/plans/page-review-ledger.md`.
+Commit: d9605c7 (see the Done entry in `docs/plans/page-review-ledger.md`).
