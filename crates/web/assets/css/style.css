@@ -2466,6 +2466,9 @@ a.curation-target:hover { text-decoration: underline; }
   background: #eef2ff; color: #3730a3; font-size: .875rem; font-weight: 600; text-decoration: none;
 }
 .tags[data-cloud="1"] a:hover { background: var(--indigo-light); }
+/* Page review row 10: the public cloud chips measured 32-36px tall at 390px,
+   below the 44px tap target used by nav links and buttons. */
+.tags[data-cloud="1"] a { min-height: 44px; }
 
 .detail-header .page-eyebrow { margin-bottom: .5rem; }
 .detail-header .page-title { font-size: clamp(1.8rem, 3vw, 2.4rem); line-height: 1.15; }

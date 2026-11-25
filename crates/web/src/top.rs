@@ -255,7 +255,13 @@ pub async fn taxonomy(State(pool): State<PgPool>, headers: HeaderMap) -> Respons
         .open("span", &[("class", "page-eyebrow")]).text("Vocabulary").close("span")
         .open("h1", &[("class", "page-title-lg")]).text("Taxonomy").close("h1")
         .open("p", &[("class", "page-lede")])
-        .text(&format!("{} distinct ratified tag(s) from {} rows, grouped by namespace.", groups.len(), tags.len()))
+        .text(&format!(
+            "{} unique {} from {} ratified {}, grouped by namespace.",
+            groups.len(),
+            if groups.len() == 1 { "tag" } else { "tags" },
+            tags.len(),
+            if tags.len() == 1 { "entry" } else { "entries" }
+        ))
         .close("p")
         .close("div")
         .close("div");
