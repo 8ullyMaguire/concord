@@ -19,7 +19,6 @@ use axum::{
 use serde::Deserialize;
 use sqlx::PgPool;
 
-use crate::empty;
 use crate::html::Html;
 use crate::{render, Page};
 
@@ -34,23 +33,6 @@ pub struct SearchQuery {
     pub model: String,
     #[serde(default)]
     pub sort: String,
-}
-
-/// What this row actually states, without turning a hidden match into a visible fact.
-fn search_evidence(hit: &concord_db::search::ProjectHit) -> String {
-    let project = &hit.project;
-    let licence = project.license.as_deref().map(str::trim)
-        .filter(|value| !value.is_empty()).unwrap_or("not stated");
-    let health = match project.health_score {
-        Some(score) => format!("health {score:.2}"),
-        None => "health unmeasured".to_string(),
-    };
-    format!(
-        "stage {} · governance {} · licence {} · {}",
-        if project.stage.trim().is_empty() { "not stated".to_string() } else { crate::humanize_enum(&project.stage) },
-        if project.governance_model.trim().is_empty() { "not stated".to_string() } else { crate::humanize_enum(&project.governance_model) },
-        licence, health
-    )
 }
 
 /// `/search` — the catalogue, filtered, with the filters printed back.
@@ -72,14 +54,6 @@ pub async fn search(
         Ok(result) => result,
         Err(error) => return crate::error_page(&headers, "the search could not be run", &error.to_string()),
     };
-    // Reforged UI port: the explanation line is derived from the terms the reader actually typed.
-    // A term matched only by a tag or language is not claimed here, because those fields are not in the row.
-    let query_terms: Vec<String> = request
-        .q
-        .split_whitespace()
-        .map(|term| term.trim_matches(|c: char| !c.is_alphanumeric()).to_lowercase())
-        .filter(|term| !term.is_empty())
-        .collect();
 
     let mut body = Html::new();
     body.open("div", &[("class", "page-head")])
@@ -106,24 +80,16 @@ pub async fn search(
         .text("The tag filter narrows the name, description and tag results; leave it blank to search every project.")
         .close("p");
 
-    // Reforged UI port: a zero-result page that only says "no matches" is a dead end.
-    // The shared copy names the difference between a narrow query and an empty catalogue.
-    if result.total == 0 && !request.q.trim().is_empty() {
-        empty::empty_state(
-            &mut body,
-            &format!("{} {:?}.", empty::NO_SEARCH_HITS, request.q),
-            &[("/search", "Try fewer words"), ("/projects", "Browse all projects"),
-              ("/scout", "Ask Scout")],
-        );
-    } else {
-        body.open("p", &[("class", "muted"), ("data-total", &result.total.to_string())])
-            .text(&match (result.total, request.q.trim().is_empty()) {
-                (0, _) => empty::EMPTY_CATALOGUE.to_string(),
-                (total, true) => format!("{total} project(s) in the catalogue — every one you may see."),
-                (total, false) => format!("{total} project(s) match."),
-            })
-            .close("p");
-    }
+    body.open("p", &[("class", "muted"), ("data-total", &result.total.to_string())])
+        // An empty query is a BROWSE, not an error: the search read has no `WHERE` when the query is empty, so the page lists the
+        // whole visible catalogue and says that is what it is doing. Telling a reader "nothing has been searched for" while
+        // showing 78 projects under it would be a page contradicting itself in two adjacent lines.
+        .text(&match (result.total, request.q.trim().is_empty()) {
+            (0, _) => format!("No project matches {:?}.", request.q),
+            (total, true) => format!("{total} project(s) in the catalogue — every one you may see."),
+            (total, false) => format!("{total} project(s) match."),
+        })
+        .close("p");
     if !request.tag.trim().is_empty() || !request.model.trim().is_empty() {
         body.open("p", &[("class", "muted")])
             .text(&format!(
@@ -132,27 +98,14 @@ pub async fn search(
             ))
             .close("p");
     }
-    body.open("p", &[("class", "muted"), ("data-search-sort", "")])
-        .text(&format!("Sorted by {}; this is the server's order, not a popularity ranking.",
-                       if result.sort.trim().is_empty() { "relevance" } else { &result.sort }))
-        .close("p");
-    body.open("p", &[("class", "muted"), ("data-health-legend", "")])
-        .text("Health is a 0–1 score; unmeasured means no score was recorded.")
-        .close("p");
 
     if !result.results.is_empty() {
         body.open("ul", &[("class", "project-list"), ("data-grid", "browse")]);
-        for (rank, hit) in result.results.iter().enumerate() {
-            let position = rank + 1;
-            body.open("li", &[("data-rank", &position.to_string())])
-                .open("span", &[("class", "result-rank")])
-                .text(&format!("{position}.")).close("span")
+        for hit in &result.results {
+            body.open("li", &[])
                 .open("a", &[("href", &format!("/projects/{}", hit.project.slug))])
                 .text(&hit.project.name)
                 .close("a");
-            body.open("p", &[("class", "search-snippet")])
-                .text(&crate::marked_excerpt(&hit.project.description, 160))
-                .close("p");
             // Health only when measured: `min_health` filters on a score, so a hit with no score is a hit whose position the
             // reader cannot check — saying so is more useful than printing 0.00.
             match hit.project.health_score {
@@ -163,26 +116,6 @@ pub async fn search(
                     .open("span", &[("class", "health-pill health-unmeasured")])
                     .text("health unmeasured").close("span").close("p"),
             };
-            // Reforged UI port: say which typed terms are visibly present in this row.
-            // A hidden tag or language match is deliberately not claimed as a visible match.
-            let haystack = format!("{} {}", hit.project.name, hit.project.description).to_lowercase();
-            let matched: Vec<&str> = query_terms
-                .iter()
-                .filter(|term| haystack.contains(term.as_str()))
-                .map(|term| term.as_str())
-                .collect();
-            if !matched.is_empty() {
-                body.open("p", &[("class", "decision-match")])
-                    .text(&format!("MATCHES {}", matched.join(" · ")))
-                    .close("p");
-            } else if !query_terms.is_empty() {
-                body.open("p", &[("class", "decision-match muted")])
-                    .text("No typed term is visible in this row; it may have matched a tag or language.")
-                    .close("p");
-            }
-            body.open("p", &[("class", "decision-evidence")])
-                .text(&format!("EVIDENCE {}", search_evidence(hit)))
-                .close("p");
             body.close("li");
         }
         body.close("ul");
@@ -222,8 +155,6 @@ pub async fn lists(headers: HeaderMap) -> Response {
         .open("a", &[("href", "/projects"), ("class", "btn btn-secondary")]).text("Browse projects").close("a")
         .close("div")
         .close("div");
-    empty::empty_state(&mut body, empty::NO_LISTS,
-                       &[("/projects", "Browse all projects"), ("/scout", "Ask Scout")]);
     render(&headers, Page {
         title: "Lists",
         path: "/lists",

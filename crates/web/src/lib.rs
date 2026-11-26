@@ -14,8 +14,6 @@
 //!   the API does not return is a lie, and the only way to keep them equal is for both to call one function.
 
 pub mod html;
-pub mod empty;
-pub mod compare;
 pub mod project;
 pub mod top;
 pub mod detail;
@@ -451,131 +449,6 @@ async fn adopt(State(db): State<PgPool>, headers: HeaderMap) -> Response {
     }, body.finish())
 }
 
-// Reforged decision brief helpers. Kept before the overview's doc comment so they do not
-// inherit it: a page that depends on JavaScript to say what it does not know says nothing
-// when the script fails.
-fn decision_brief_block(out: &mut Html, label: &str, value: &str) {
-    out.open("section", &[])
-        .open("h3", &[])
-        .text(label)
-        .close("h3")
-        .element("p", value)
-        .close("section");
-}
-
-fn stated(has_value: bool) -> &'static str {
-    if has_value { "Stated on this page" } else { "Not stated" }
-}
-
-/// Enum values are data, not prose. A space is enough; no synonym is invented.
-pub(crate) fn humanize_enum(value: &str) -> String {
-    value.trim().replace('_', " ")
-}
-
-/// Mark a cut-off string without changing the stored value.
-pub(crate) fn marked_excerpt(value: &str, limit: usize) -> String {
-    let chars: Vec<char> = value.trim().chars().collect();
-    if chars.len() >= limit {
-        let mut cut: String = chars[..limit].iter().collect();
-        cut.push('…');
-        cut
-    } else {
-        chars.into_iter().collect()
-    }
-}
-
-fn brief_choose_if(description: &str, stage: &str, because: &str) -> String {
-    let best = brief_best_for(description);
-    if best != "Not stated" {
-        return format!("Choose this if you need: {best}");
-    }
-    let why = because.trim();
-    if !why.is_empty() {
-        return format!("From the stated stage: choose only if you accept — {why}");
-    }
-    format!("From the stated stage: {}", humanize_enum(stage))
-}
-
-fn brief_avoid_if(stage: &str, because: &str, licence_known: bool, newcomer_known: bool) -> String {
-    if stage == "dormant" {
-        let why = because.trim();
-        return if why.is_empty() {
-            "Recorded as dormant; no reason stated on this page.".to_string()
-        } else {
-            format!("Recorded as dormant: {why}")
-        };
-    }
-    match (licence_known, newcomer_known) {
-        (false, false) => "You need a stated licence and newcomer response; this page has neither.".to_string(),
-        (false, true) => "You need a stated licence; this page has none.".to_string(),
-        (true, false) => "You need a stated newcomer response; this page has none.".to_string(),
-        (true, true) => "Not stated".to_string(),
-    }
-}
-
-fn brief_basis(project: &concord_db::projects::Project) -> String {
-    let licence = project
-        .license
-        .as_deref()
-        .map(str::trim)
-        .filter(|value| !value.is_empty())
-        .unwrap_or("Not stated");
-    format!(
-        "Governance: {} · Visibility: {} · Intake: {} · Licence: {} · Stage: {} · Evidence: {}",
-        &humanize_enum(&project.governance_model), &humanize_enum(&project.visibility),
-        &humanize_enum(&project.intake_mode), licence, &humanize_enum(&project.stage),
-        "partial — see per-claim evidence"
-    )
-}
-
-fn brief_evidence(project: &concord_db::projects::Project) -> String {
-    let stage_reason = if project.stage_because.trim().is_empty() {
-        "Not stated".to_string()
-    } else {
-        project.stage_because.trim().to_string()
-    };
-    let health = match project.health_score {
-        Some(score) => format!("health {score:.2}"),
-        None => "health unmeasured".to_string(),
-    };
-    let newcomer = match project.newcomer_response_hours {
-        Some(hours) if project.newcomer_sample > 0 => format!(
-            "newcomer response {hours:.1} hours from {} reports",
-            project.newcomer_sample
-        ),
-        Some(hours) => format!("newcomer response {hours:.1} hours, sample not stated"),
-        None => "newcomer response Not stated".to_string(),
-    };
-    format!("Stage — {stage_reason} · {health} · {newcomer}")
-}
-
-fn brief_biggest_unknown() -> &'static str {
-    "Pricing, audience fit beyond the description and alternatives are not on this page. Check those before choosing."
-}
-
-fn brief_best_for(description: &str) -> String {
-    let lower = description.to_lowercase();
-    let bytes = lower.as_bytes();
-    if bytes.len() > 4 {
-        for i in 0..=bytes.len() - 4 {
-            if &bytes[i..i + 4] != b"for " {
-                continue;
-            }
-            let boundary = i == 0 || !bytes[i - 1].is_ascii_alphanumeric();
-            if !boundary {
-                continue;
-            }
-            let tail = &description[i + 4..];
-            let end = tail.find('.').unwrap_or(tail.len());
-            let candidate = tail[..end].trim();
-            if !candidate.is_empty() {
-                return candidate.to_string();
-            }
-        }
-    }
-    "Not stated".to_string()
-}
-
 /// One project's overview: a server-rendered HEADER, and a mount for the pills that need the API.
 ///
 /// The port first rendered this whole page in the browser, and the comment here argued for it ("a server-rendered body would be a second
@@ -637,12 +510,8 @@ async fn project_overview(
     stage_badge(&mut header, &project);
     ai_badge(&mut header, &project);
     header.close("div");
-    let subtitle = if project.description.trim().is_empty() {
-        "No description yet.".to_string()
-    } else {
-        marked_excerpt(&project.description, 240)
-    };
-    header.open("p", &[("class", "page-subtitle")]).text(&subtitle).close("p");
+    let subtitle = if project.description.trim().is_empty() { "No description yet." } else { project.description.as_str() };
+    header.open("p", &[("class", "page-subtitle")]).text(subtitle).close("p");
     header.close("div");
     header.open("div", &[("class", "detail-actions")]);
     // The join control stays hidden until the page knows there is a session: a join is attributed to an account, and a button that can
@@ -694,37 +563,8 @@ async fn project_overview(
     } else {
         String::new()
     };
-    // Reforged decision brief, rendered in the document. It reuses only fields the
-    // header already proves, and names the rest as unknown rather than guessing.
-    let mut brief = Html::new();
-    brief
-        .open("section", &[("class", "decision-brief"), ("data-reforged", "decision-brief"),
-                           ("aria-labelledby", "decision-brief-title")])
-        .open("h2", &[("id", "decision-brief-title")])
-        .text("The decision at a glance")
-        .close("h2")
-        .open("div", &[("class", "decision-grid")]);
-    let licence_known = project.license.as_deref()
-        .map_or(false, |value| !value.trim().is_empty());
-    let newcomer_known = project.newcomer_response_hours.is_some();
-    decision_brief_block(&mut brief, "Choose this if",
-                         &brief_choose_if(&project.description, &project.stage, &project.stage_because));
-    decision_brief_block(&mut brief, "Avoid this if",
-                         &brief_avoid_if(&project.stage, &project.stage_because,
-                                         licence_known, newcomer_known));
-    decision_brief_block(&mut brief, "Basis", &brief_basis(&project));
-    decision_brief_block(&mut brief, "Per-claim evidence", &brief_evidence(&project));
-    decision_brief_block(&mut brief, "Biggest unknown", brief_biggest_unknown());
-    brief.close("div")
-        .open("p", &[("class", "compare-link")])
-        .open("a", &[("href", &format!("/compare?projects={}", project.slug))])
-        .text("Compare these fields with another project")
-        .close("a")
-        .close("p")
-        .close("section");
-
     let body = format!(
-        r#"{}{}<div id="project-detail" aria-busy="true"></div>
+        r#"{}<div id="project-detail" aria-busy="true"></div>
 <script src="{}"></script>
 <script src="{}"></script>
 <script src="{}"></script>
@@ -733,7 +573,6 @@ async fn project_overview(
 <script src="{}"></script>{}
 ""#,
         header.finish(),
-        brief.finish(),
         shell::asset("/assets/js/skeleton.js"),
         // The three split files register themselves on `window` before the page script runs — `project.js` calls
         // `window.ConcordArena.controls/wire`, `window.ConcordPanels.*` and binds the write helpers out of
@@ -881,7 +720,6 @@ where
         .route("/projects/{slug}/criteria", get(project::criteria))
         .route("/projects/{slug}/audit", get(project::audit))
         .route("/search", get(top::search))
-        .route("/compare", get(compare::compare))
         .route("/projects/{slug}/requests", get(detail::requests))
         .route("/projects/{slug}/requests/{id}", get(detail::request))
         .route("/projects/{slug}/lists", get(detail::lists))

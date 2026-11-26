@@ -1377,3 +1377,10 @@ No required row remains. Blockers are external only: user-owned credentials/upst
 - Final score: live **6.9/10**, skeleton **7.3/10**. Visual 7.3, comprehension 7.5, decision 7.0, interaction 6.0, responsive 5.5, robustness 7.0.
 - Parity is not reached. Remaining blockers are source data (no pricing/audience/alternatives, top hit unmeasured, hidden match reason not returned), a consent gate that freezes interaction, and the 92,292px mobile project page. Inventing those fields would violate the honesty invariant, so work stopped here.
 
+## 2026-11-26 — restore the pre-refactor UI
+
+- User asked to go back to the version before the reforged UI port and to keep all history. Tag `reforged-ui-slice3` points at `deb9b84` (the parity work) so that version can be restored later.
+- Restored `crates/web/assets/css/style.css`, `crates/web/assets/js/index.js`, `crates/web/src/lib.rs` and `crates/web/src/top.rs` from `a4590a4b` — the parent of the first refactor commit `b8e4163`. Deleted the refactor-only files `crates/web/src/compare.rs`, `crates/web/src/empty.rs` and `tests/unit/test_reforged_ui_port.py`.
+- Kept the page-review milestone fix in `milestones.js` and re-applied `#board-show-all { min-height: 44px; }`, because both were page-review fixes, not reforged UI work. Docs, specs, ledger and all commits remain in history.
+- Reason: the deployed hybrid still showed legacy elements and the user preferred the pre-refactor look. This is a content revert, not a history rewrite.
+
