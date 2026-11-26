@@ -1349,7 +1349,7 @@ No required row remains. Blockers are external only: user-owned credentials/upst
 
 ## 2026-11-26 — slice 3 step 4: explained search
 
-- PENDING on `page-review`. Search now prints the active sort (with a `relevance` fallback), a 0–1 health legend, a description snippet per hit and an honest note when a typed term is not visible in the row. `MATCHES` remains conservative.
+- a6c70ab on `page-review`. Search now prints the active sort (with a `relevance` fallback), a 0–1 health legend, a description snippet per hit and an honest note when a typed term is not visible in the row. `MATCHES` remains conservative.
 - `python3 -m unittest tests.unit.test_reforged_ui_port.TestScoreParitySearch -v` → `Ran 1 test in 0.002s — OK`; `cargo check -p concord-web` → `Finished` in 0.58s with 1 pre-existing warning.
 - Live candidate at 1440/390: ranks 1–7, 7 snippets, sort line, health legend, 6 hidden-match notes, no `best match` claim, contrast 0, overflow 0. JSON `parity-search.json`; screenshots `parity-search-{1440,390}.png`.
 

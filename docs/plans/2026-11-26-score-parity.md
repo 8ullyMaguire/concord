@@ -92,7 +92,7 @@ Inject at `/compare?projects=lorebook,commons`: 7 field rows, 2 project columns,
 
 ## Step 4 — explain search results
 
-**Status: shipped PENDING; ledger R54.**
+**Status: shipped a6c70ab; ledger R54.**
 
 In `crates/web/src/top.rs::search`:
 
