@@ -94,6 +94,14 @@
     ]);
   }
 
+  function errorWithRoadmap(slug, title, message) {
+    var state = errorState(title, message);
+    state.appendChild(el('p', {}, el('a', {
+      href: '/projects/' + encodeURIComponent(slug) + '/roadmap'
+    }, 'Back to the roadmap')));
+    return state;
+  }
+
   function renderRoadmap(box, slug) {
     api(slug + '/roadmap').then(function (data) {
       var ms = data.milestones || [];
@@ -312,7 +320,7 @@
         });
       });
     }).catch(function (e) {
-      box.replaceChildren(errorState('Could not load this milestone', e.message));
+      box.replaceChildren(errorWithRoadmap(slug, 'Could not load this milestone', e.message));
       box.setAttribute('aria-busy', 'false');
     });
   }
@@ -332,7 +340,7 @@
       // A missing milestone must say so; the loading sentence is not an answer (D-211).
       setTimeout(function () {
         if ((box.innerText || box.textContent || '').indexOf('Loading milestone') !== -1) {
-          box.replaceChildren(errorState('No such milestone', 'This milestone could not be loaded.'));
+          box.replaceChildren(errorWithRoadmap(s, 'No such milestone', 'This milestone could not be loaded.'));
           box.setAttribute('aria-busy', 'false');
         }
       }, 8000);

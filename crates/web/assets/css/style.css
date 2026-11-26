@@ -665,6 +665,8 @@ a.card { display: block; color: inherit; }
 .empty-state .btn { min-height: 44px; }
 /* Page review row 18: the rank gate's inline auth links measured 19px tall. */
 #rank-root .empty-state-description a { display: inline-flex; align-items: center; min-height: 44px; }
+/* Page review row 31: the milestone error state's recovery link measured no target. */
+#milestone .empty-state a { display: inline-flex; align-items: center; min-height: 44px; }
 /* Page review row 26: the request detail's back link measured no explicit target. */
 .missing-request-back { display: inline-flex; align-items: center; min-height: 44px; }
 
