@@ -1331,7 +1331,7 @@ No required row remains. Blockers are external only: user-owned credentials/upst
 
 ## 2026-11-26 — slice 3 step 1: visual cleanup
 
-- PENDING on `page-review`. Additive CSS repaints nav links ink, eyebrows rust, cards paper, secondary buttons paper and card-link hints rust.
+- f062d65 on `page-review`. Additive CSS repaints nav links ink, eyebrows rust, cards paper, secondary buttons paper and card-link hints rust.
 - `python3 -m unittest tests.unit.test_reforged_ui_port.TestScoreParityVisual -v` → RED `substring not found`, then `Ran 1 test in 0.005s — OK`. No Rust change.
 - Live candidate at 1440/390: contrast 0, overflow 0. A settled cascade re-read showed nav `rgb(23,21,15)`, card and secondary `rgb(247,244,236)`, link hint `rgb(156,59,37)`. The first automated read caught the injected sheet mid-cascade; the settled re-read is the recorded result. JSON `parity-visual.json`; screenshots `parity-visual-{1440,390}.png`.
 
