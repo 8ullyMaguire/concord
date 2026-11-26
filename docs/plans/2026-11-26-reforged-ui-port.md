@@ -425,7 +425,7 @@ and no `[data-compare-tray]` after navigating home.
 
 ## Slice 10 — GREEN search anatomy (slice 2, item 4)
 
-**Status: shipped PENDING; ledger R48.**
+**Status: shipped 1049dc5; ledger R48.**
 
 In `top.rs::search`, add `data-rank` and a visible ordinal to each `<li>`, and an `EVIDENCE` line derived from `stage`, `governance_model`, `license` and `health_score`. Keep `MATCHES` conservative and the existing `health unmeasured` pill. Add a distinct empty-catalogue state when `total == 0` and the query is blank.
 

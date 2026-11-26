@@ -1313,7 +1313,7 @@ No required row remains. Blockers are external only: user-owned credentials/upst
 
 ## 2026-11-26 — slice 2, item 4: search anatomy
 
-- PENDING on `page-review`. `top.rs::search` now numbers rows in the server sort and adds an `EVIDENCE` line from stage, governance, licence and health (`unmeasured` where absent). `MATCHES` remains limited to typed terms visibly present in name/description. A blank query with zero projects is named as an empty catalogue, not a failed search.
+- 1049dc5 on `page-review`. `top.rs::search` now numbers rows in the server sort and adds an `EVIDENCE` line from stage, governance, licence and health (`unmeasured` where absent). `MATCHES` remains limited to typed terms visibly present in name/description. A blank query with zero projects is named as an empty catalogue, not a failed search.
 - `python3 -m unittest tests.unit.test_reforged_ui_port -v` → RED 2 failures, then `Ran 16 tests in 2.746s — OK`. `cargo check -p concord-web` → `Finished` in 6.70s, 1 pre-existing warning.
 - Candidate at `/search?q=governance` at 1440/390: ranks 1–7, 7 evidence lines, 1 conservative `MATCHES`, 3 `health unmeasured`, no `best match` claim, contrast 0, overflow 0, mainText 1026. JSON `slice2-search.json`; screenshots `slice2-search-{1440,390}.png`. No deploy.
 
