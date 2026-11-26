@@ -137,6 +137,8 @@ Verify: `python3 -m unittest tests.unit.test_reforged_ui_port.TestScoreParityRef
 
 ## Step 5 — deploy and re-score only after the local gates pass
 
+**Status: deployed `825223f`; final score 6.9/10 against skeleton 7.3/10. Parity not reached; see R58 for the exact data/IA blockers.**
+
 Run the light gates once:
 
 ```sh

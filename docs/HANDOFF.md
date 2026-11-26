@@ -1370,3 +1370,10 @@ No required row remains. Blockers are external only: user-owned credentials/upst
 - 0a8e198 on `page-review`. A 700px media query reduces compare-table font/padding and lets the row-label cell wrap; the deployed `77ccfe2` build measured +32px horizontal overflow at 390 on `/compare`, from the table.
 - `python3 -m unittest tests.unit.test_reforged_ui_port.TestScoreParityRefinement -v` → `Ran 1 test in 0.356s — OK`; gates `all checks passed` twice.
 
+## 2026-11-26 — final parity re-score
+
+- Deployed `825223f`; live version `concord-rs 0.0.0+825223f+vendor`. Canary detected at 1.10:1 and removed.
+- At 1440/390: contrast 0 and overflow 0 on home, project, search, compare and lists. Search evidence is 329px/316px and readable; compare uses `Governance — differs` with 0 cell suffixes and states the 0–1 health scale.
+- Final score: live **6.9/10**, skeleton **7.3/10**. Visual 7.3, comprehension 7.5, decision 7.0, interaction 6.0, responsive 5.5, robustness 7.0.
+- Parity is not reached. Remaining blockers are source data (no pricing/audience/alternatives, top hit unmeasured, hidden match reason not returned), a consent gate that freezes interaction, and the 92,292px mobile project page. Inventing those fields would violate the honesty invariant, so work stopped here.
+
