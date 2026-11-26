@@ -1307,7 +1307,7 @@ No required row remains. Blockers are external only: user-owned credentials/upst
 
 ## 2026-11-26 — slice 2, item 3: compare route
 
-- PENDING on `page-review`. New `crates/web/src/compare.rs` serves `/compare?projects=a,b`: deduped URL slugs, max four, readable-project check, route-scoped tray, seven named fields, constraint callout and a derived flip condition. No JavaScript and no global tray. Project brief links into it with the project slug.
+- 0aa0da8 on `page-review`. New `crates/web/src/compare.rs` serves `/compare?projects=a,b`: deduped URL slugs, max four, readable-project check, route-scoped tray, seven named fields, constraint callout and a derived flip condition. No JavaScript and no global tray. Project brief links into it with the project slug.
 - `python3 -m unittest tests.unit.test_reforged_ui_port -v` → RED 3 (2 failures, 1 error), then `Ran 14 tests in 0.661s — OK`. `cargo check -p concord-web` → `Finished` in 2.02s, 1 pre-existing warning.
 - Candidate at `/compare?projects=lorebook,commons` at 1440/390: 2 chips, 2 cards, constraint and flip callouts, contrast 0, small targets 13, mainText 706, overflow 0; tray count 0 on `/`. Unknown-slug case `plausible,logseq` named both and showed no cards. JSON `slice2-compare.json`; screenshots `slice2-compare-{1440,390}.png`. No deploy.
 

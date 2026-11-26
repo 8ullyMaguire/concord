@@ -394,7 +394,7 @@ overflow 0.
 
 ## Slice 9 — GREEN compare route (slice 2, item 3)
 
-**Status: shipped PENDING; ledger R47.**
+**Status: shipped 0aa0da8; ledger R47.**
 
 Add `crates/web/src/compare.rs`, register `mod compare;` and
 `.route("/compare", get(compare::compare))` in `crates/web/src/lib.rs`, and append
