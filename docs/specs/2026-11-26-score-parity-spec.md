@@ -38,6 +38,9 @@ Slice 2 shipped and deployed (`5e3ef21`), but the served build scores 5.8/10 aga
 - FR-5 — Search prints the active sort, a health legend, a description snippet per hit, and an honest note when no typed term is visible in the row; `MATCHES` stays conservative.
 - FR-6 — CSS repaints nav links ink, eyebrows rust, cards paper, card text warm muted, and secondary buttons neutral paper/rust-outline.
 - FR-7 — Measured success: live score >=7.3 with contrast 0 and overflow 0 on home/project/search/compare/lists at 1440/390. If honest changes cannot reach it, report the achieved score and the exact data gap rather than faking a number.
+- FR-8 — A description exactly at the cut limit is visibly marked with `…`; evidence status must say `partial`, never `Stated on this page`, when per-claim evidence is incomplete.
+- FR-9 — Compare diff cells carry a text marker as well as colour, project names link to their pages, and the flip callout must not reference an unestablished lead.
+- FR-10 — Search evidence stays on one readable line by allowing at least 280px per result card; `MATCHES` remains conservative.
 
 ## Rejected alternatives
 

@@ -111,6 +111,28 @@ cargo check -p concord-web
 
 Inject at `/search?q=governance`: ranks 1–7, 7 snippets, sort line, health legend, no unsupported match claims, contrast 0, overflow 0.
 
+## Step 6 — close the re-score defects (refinement)
+
+After the first parity deploy (`439b5ee`), live scored below the skeleton because:
+the project description at exactly 240 chars lost its `…`; Basis said `Evidence: Stated on this page` while per-claim evidence was partial; compare used colour-only diff marks, an unanchored `lead` in the flip copy, and unlinked project names; search evidence wrapped mid-word in narrow cards.
+
+Add `TestScoreParityRefinement` guards, then patch:
+
+```rust
+// lib.rs
+if chars.len() >= limit { /* add … */ }
+"Evidence: partial — see per-claim evidence"
+
+// compare.rs
+body.open("a", &[("href", &format!("/projects/{}", project.slug))]) // column header
+body.text(" differs"); // text marker beside the coloured cell
+"Flip this decision if your use case depends on a stated licence, a measured health gap or a newcomer response; this table shows the differences, not which one wins."
+```
+
+CSS: `.project-list[data-grid="browse"] { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }`
+
+Verify: `python3 -m unittest tests.unit.test_reforged_ui_port.TestScoreParityRefinement -v && cargo check -p concord-web`.
+
 ## Step 5 — deploy and re-score only after the local gates pass
 
 Run the light gates once:
