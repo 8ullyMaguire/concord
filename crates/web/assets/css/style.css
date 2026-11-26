@@ -212,6 +212,15 @@ main.container {
 }
 .site-nav .nav-signout:hover:not(:disabled) { background: var(--slate-100); color: var(--ink); }
 .site-nav .nav-signout:disabled { cursor: default; opacity: 0.7; }
+/* Signed-in row 1: account name wrapped to 61px high at 1440 and Sign out was
+   31px at 390. Keep the /projects destination; only stop the label wrapping
+   and give both controls a 44px target. */
+.site-nav [data-auth-link], .site-nav .nav-signout {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  white-space: nowrap;
+}
 /* hidden must win over the flex layout, or the button reserves space while empty */
 .site-nav .nav-signout[hidden] { display: none; }
 
