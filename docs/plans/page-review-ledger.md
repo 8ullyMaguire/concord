@@ -66,7 +66,7 @@ Opened 2026-11-25. Scope: every page of the live site, including signed-in surfa
 
 | # | change | commit | gate |
 |---:|---|---|---|
-| R40 | Reforged UI/IA port: decision brief, search recovery, tokens/mobile header | b8e4163 | `python3 -m unittest tests.unit.test_reforged_ui_port -v` → `Ran 6 tests in 1.053s — OK` in the combined run; combined with 3 page-review guards `Ran 14 tests in 1.053s — OK`; `cargo check -p concord-web` finished in 39.46s; injected DOM probe: brief 3 blocks, min new-text contrast 6.49:1, overflow 0, 9 nav links all >=44px at 390, `Scout` left 16px in one scrollable row | 
+| R40 | Reforged UI/IA port: server-rendered decision brief, search recovery, tokens/mobile header | pending | `python3 -m unittest tests.unit.test_reforged_ui_port -v && cargo check -p concord-web 2>&1` → `Ran 7 tests in 0.155s — OK`, build `Finished` in 11.28s. Live DOM before: 0 briefs; candidate server markup injected after: 3 blocks, `Audience: Not stated`, truncated `…`, contrast 16.61/6.49, overflow 0. Earlier 390 probe: 9 nav links >=44px, `Scout` left 16px | 
 
 *(0 pages open)*
 

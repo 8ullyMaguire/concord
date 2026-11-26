@@ -449,6 +449,59 @@ async fn adopt(State(db): State<PgPool>, headers: HeaderMap) -> Response {
     }, body.finish())
 }
 
+// Reforged decision brief helpers. Kept before the overview's doc comment so they do not
+// inherit it: a page that depends on JavaScript to say what it does not know says nothing
+// when the script fails.
+fn decision_brief_block(out: &mut Html, label: &str, value: &str) {
+    out.open("section", &[])
+        .open("h3", &[])
+        .text(label)
+        .close("h3")
+        .element("p", value)
+        .close("section");
+}
+
+fn stated(has_value: bool) -> &'static str {
+    if has_value { "Stated on this page" } else { "Not stated" }
+}
+
+fn brief_what(description: &str) -> String {
+    let trimmed = description.trim();
+    if trimmed.is_empty() {
+        return "Not stated".to_string();
+    }
+    let mut what = trimmed.to_string();
+    // This instance stores a description cut off mid-word. Mark a long unpunctuated tail
+    // as truncated instead of repeating it as a complete sentence.
+    if what.len() > 80 && !what.ends_with('.') && !what.ends_with('!') && !what.ends_with('?') {
+        what.push('…');
+    }
+    what
+}
+
+fn brief_best_for(description: &str) -> String {
+    let lower = description.to_lowercase();
+    let bytes = lower.as_bytes();
+    if bytes.len() > 4 {
+        for i in 0..=bytes.len() - 4 {
+            if &bytes[i..i + 4] != b"for " {
+                continue;
+            }
+            let boundary = i == 0 || !bytes[i - 1].is_ascii_alphanumeric();
+            if !boundary {
+                continue;
+            }
+            let tail = &description[i + 4..];
+            let end = tail.find('.').unwrap_or(tail.len());
+            let candidate = tail[..end].trim();
+            if !candidate.is_empty() {
+                return candidate.to_string();
+            }
+        }
+    }
+    "Not stated".to_string()
+}
+
 /// One project's overview: a server-rendered HEADER, and a mount for the pills that need the API.
 ///
 /// The port first rendered this whole page in the browser, and the comment here argued for it ("a server-rendered body would be a second
@@ -563,8 +616,33 @@ async fn project_overview(
     } else {
         String::new()
     };
+    // Reforged decision brief, rendered in the document. It reuses only fields the
+    // header already proves, and names the rest as unknown rather than guessing.
+    let mut brief = Html::new();
+    brief
+        .open("section", &[("class", "decision-brief"), ("data-reforged", "decision-brief"),
+                           ("aria-labelledby", "decision-brief-title")])
+        .open("h2", &[("id", "decision-brief-title")])
+        .text("The decision at a glance")
+        .close("h2")
+        .open("div", &[("class", "decision-grid")]);
+    let best_for = brief_best_for(&project.description);
+    decision_brief_block(&mut brief, "What it is", &brief_what(&project.description));
+    decision_brief_block(&mut brief, "Best for", &best_for);
+    let licence_known = project.license.as_deref().map_or(false, |value| !value.trim().is_empty());
+    let unknowns = format!(
+        "Audience: {} · Licence: {} · Pricing: {} · Alternatives: {} · Evidence freshness: {}",
+        stated(best_for != "Not stated"),
+        stated(licence_known),
+        stated(false),
+        stated(false),
+        stated(project.updated_at > 0.0),
+    );
+    decision_brief_block(&mut brief, "What this page does not know", &unknowns);
+    brief.close("div").close("section");
+
     let body = format!(
-        r#"{}<div id="project-detail" aria-busy="true"></div>
+        r#"{}{}<div id="project-detail" aria-busy="true"></div>
 <script src="{}"></script>
 <script src="{}"></script>
 <script src="{}"></script>
@@ -573,6 +651,7 @@ async fn project_overview(
 <script src="{}"></script>{}
 ""#,
         header.finish(),
+        brief.finish(),
         shell::asset("/assets/js/skeleton.js"),
         // The three split files register themselves on `window` before the page script runs — `project.js` calls
         // `window.ConcordArena.controls/wire`, `window.ConcordPanels.*` and binds the write helpers out of

@@ -1267,3 +1267,10 @@ No required row remains. Blockers are external only: user-owned credentials/upst
 - Not ported: React/Vite skeleton, compare route, sticky compare tray, duplicated complement copy, 10px metadata. No deploy, no `port-rust` edit.
 - Gates at close: `python3 scripts/check_spec_drift.py && python3 scripts/check_e2e_sync.py` → `all checks passed` twice (`bounded (justified): 4   racy: 0   idle: 3`). Committed as `b8e4163`.
 
+## 2026-11-26 — decision brief moved server-side
+
+- The DOM-injected brief was a second source of truth: with JavaScript off, an HTML fetch could not prove the page was honest. Removed the `index.js` IIFE and emitted the same `data-reforged` markup from `project_overview` via `Html`, using `Project` fields only.
+- `BRIEF` RED then GREEN: two source guards failed before the move, then `python3 -m unittest tests.unit.test_reforged_ui_port -v && cargo check -p concord-web` → `Ran 7 tests in 0.155s — OK`, `Finished` in 11.28s (pre-existing warnings only).
+- DOM evidence: live project page had 0 briefs; injected candidate server markup had 3 blocks, `Audience: Not stated`, a truncated `…` tail, contrast 16.61:1 headings / 6.49:1 labels, overflow 0. Screenshot: `/home/alvaro/site-audits/concord-2026-11-26/reforged-server-brief-1440.png`.
+- No deploy, no live binary verification: the live build is still `065e0a9`. The 4 blocked rows remain with the deploy owner.
+

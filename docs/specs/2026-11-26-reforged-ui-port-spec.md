@@ -36,8 +36,10 @@ must not be ported.
 ## Goals
 
 - **FR-1 — Decision brief on project pages.** Every `/projects/{slug}` overview gains a
-  bounded block with `What it is`, `Best for` and `What this page does not know`, injected
-  from DOM text already on the page. Missing values read `Not stated`; nothing is invented.
+  server-rendered block with `What it is`, `Best for` and `What this page does not know`,
+  built in `project_overview` from the same `Project` row that renders the header. A long
+  unpunctuated description is marked truncated; missing values read `Not stated`; nothing
+  is invented and nothing depends on JavaScript.
 - **FR-2 — Search recovery and explanation.** Zero-result search gains recovery actions
   (fewer words, browse all, Scout), rendered in `top.rs::search` because `search.js` has
   no mount points in the current shell. Result rows gain a `MATCHES` line only when query

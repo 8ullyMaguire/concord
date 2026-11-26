@@ -154,70 +154,51 @@ python3 -m unittest tests.unit.test_reforged_ui_port.TestVisualTokens -v
 # Ran 2 tests ... OK
 ```
 
-## Slice 3 — GREEN decision brief
+## Slice 3 — GREEN decision brief (server-rendered)
 
-Append to `crates/web/assets/js/index.js`, inside a new IIFE before the final `})();` is
-not possible without changing the existing IIFE, so add a **second** IIFE after it:
+**Deviation found after the first port.** The first implementation injected the brief from
+`index.js`. That was a second source of truth: a reader with JavaScript disabled saw no
+brief, and an HTML fetch could not prove the page was honest. The client IIFE was removed
+and the same markup is now emitted by `crates/web/src/lib.rs::project_overview`, before
+`<div id="project-detail">`, using the existing `Html` builder.
 
-```javascript
-// Reforged decision brief (2026-11-26): present what the page already says and name
-// what it does not say. No inference is written as a fact.
-(function () {
-  'use strict';
-  function node(tag, cls, text) {
-    var n = document.createElement(tag);
-    if (cls) n.className = cls;
-    if (text != null) n.textContent = text;
-    return n;
-  }
-  function known(mainText, needle) {
-    return mainText.toLowerCase().indexOf(needle) > -1 ? 'Stated on this page' : 'Not stated';
-  }
-  function mount() {
-    var header = document.querySelector('.detail-header');
-    var detail = document.getElementById('project-detail');
-    if (!header || !detail || !/^\/projects\/[^/]+\/?$/.test(window.location.pathname)) return;
-    if (document.querySelector('[data-reforged="decision-brief"]')) return;
-    var main = document.querySelector('main');
-    var mainText = main ? main.innerText : '';
-    var subtitle = header.querySelector('.page-subtitle');
-    var what = subtitle ? subtitle.textContent.trim() : 'Not stated';
-    var best = 'Not stated';
-    var match = what.match(/\bfor\s+([^.]+)/i);
-    if (match && match[1].trim()) best = match[1].trim();
+Add three private helpers before the handler (no regex crate needed):
 
-    var section = node('section', 'decision-brief');
-    section.setAttribute('data-reforged', 'decision-brief');
-    section.setAttribute('aria-labelledby', 'decision-brief-title');
-    section.appendChild(node('h2', '', 'The decision at a glance'));
-    var grid = node('div', 'decision-grid');
-    var blocks = [
-      ['What it is', what],
-      ['Best for', best],
-      ['What this page does not know',
-        'Audience: ' + known(mainText, 'best for') + ' · Licence: ' + known(mainText, 'licence') +
-        ' · Pricing: ' + known(mainText, 'pricing') + ' · Alternatives: ' + known(mainText, 'alternative') +
-        ' · Evidence freshness: ' + known(mainText, 'updated')]
-    ];
-    blocks.forEach(function (pair) {
-      var box = node('section');
-      box.appendChild(node('h3', '', pair[0]));
-      box.appendChild(node('p', '', pair[1]));
-      grid.appendChild(box);
-    });
-    section.appendChild(grid);
-    detail.parentNode.insertBefore(section, detail);
-  }
-  document.addEventListener('DOMContentLoaded', mount);
-})();
+```rust
+fn decision_brief_block(out: &mut Html, label: &str, value: &str) {
+    out.open("section", &[])
+        .open("h3", &[]).text(label).close("h3")
+        .element("p", value)
+        .close("section");
+}
+fn stated(has_value: bool) -> &'static str {
+    if has_value { "Stated on this page" } else { "Not stated" }
+}
 ```
+
+`brief_what()` trims the stored description and appends `…` when a long tail has no final
+punctuation. `brief_best_for()` finds a word-boundary `for ` and takes the text to the next
+full stop; if there is none it returns `Not stated`. Derive the unknowns from real fields:
+
+```rust
+let best_for = brief_best_for(&project.description);
+let licence_known = project.license.as_deref().map_or(false, |v| !v.trim().is_empty());
+let unknowns = format!(
+    "Audience: {} · Licence: {} · Pricing: {} · Alternatives: {} · Evidence freshness: {}",
+    stated(best_for != "Not stated"), stated(licence_known),
+    stated(false), stated(false), stated(project.updated_at > 0.0),
+);
+```
+
+The `<section>` carries `class="decision-brief"`, `data-reforged="decision-brief"` and
+`aria-labelledby="decision-brief-title"`, so the existing `--rf-*` CSS applies unchanged.
 
 Verify:
 
 ```sh
 cd /home/alvaro/code/rust/concord
 python3 -m unittest tests.unit.test_reforged_ui_port.TestDecisionBrief -v
-# Ran 1 test ... OK
+# Ran 2 tests ... OK
 ```
 
 ## Slice 4 — GREEN search recovery (server-rendered)
@@ -321,7 +302,7 @@ After GREEN:
 
 ## Definition of done
 
-- All 6 new tests pass after being RED.
+- All 7 new tests pass after being RED.
 - The 3 affected page-review guards remain green.
 - Browser probe reports decision brief present, recovery actions present, overflow 0 and
   no contrast failure in new blocks at both widths.

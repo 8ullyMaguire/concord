@@ -11,7 +11,18 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 CSS = ROOT / "crates" / "web" / "assets" / "css" / "style.css"
 INDEX = ROOT / "crates" / "web" / "assets" / "js" / "index.js"
+LIB = ROOT / "crates" / "web" / "src" / "lib.rs"
 TOP = ROOT / "crates" / "web" / "src" / "top.rs"
+
+
+def overview_source():
+    text = LIB.read_text()
+    start = text.index("async fn project_overview(")
+    try:
+        end = text.index("async fn ", start + len("async fn project_overview("))
+    except ValueError:
+        end = len(text)
+    return text[start:end]
 
 
 def search_source():
@@ -25,14 +36,17 @@ def search_source():
 
 
 class TestDecisionBrief(unittest.TestCase):
-    def test_index_injects_a_bounded_decision_brief(self):
-        src = INDEX.read_text()
+    def test_project_overview_server_renders_the_brief(self):
+        src = overview_source()
         self.assertIn('data-reforged', src)
-        self.assertIn('decision-brief', src)
+        self.assertIn('decision-brief-title', src)
         self.assertIn('What this page does not know', src)
         self.assertIn('Not stated', src)
-        self.assertIn("endsWith('.')", src)
-        self.assertNotIn('innerHTML', src)
+
+    def test_index_no_longer_injects_the_brief(self):
+        src = INDEX.read_text()
+        self.assertNotIn('data-reforged', src)
+        self.assertNotIn('decision-brief', src)
 
 
 class TestSearchRecovery(unittest.TestCase):
