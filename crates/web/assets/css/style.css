@@ -993,6 +993,10 @@ a.card { display: block; color: inherit; }
 
 .ranking-meta { margin-bottom: 1rem; font-size: 0.88rem; color: var(--muted, #64748b); }
 .table-scroll { overflow-x: auto; }
+/* Page review row 32: audit filters measured 19px selects, 21px input, 32px Apply. */
+#audit-root .audit-controls select { min-height: 44px; }
+#audit-root .audit-controls input { min-height: 44px; }
+#audit-root .audit-controls .btn { min-height: 44px; }
 /* Page review row 19: the 7-column ranking table scrolls 528px in a 350px viewport. */
 .table-scroll-hint { display: none; margin: .5rem 0 0; font-size: .8rem; color: var(--muted, #64748b); }
 @media (max-width: 720px) { .table-scroll-hint { display: block; } }
