@@ -54,20 +54,20 @@ Opened 2026-11-25. Scope: every page of the live site, including signed-in surfa
 | 30 | `/projects/concord/complaints/2380` — Complaint detail | b0ef0fb | `python3 -m unittest tests.unit.test_page_review_complaint -v` → RED before, GREEN after; candidate DOM: unwrapped feature links 26→44px, 10 links and labelled meter unchanged, overflow 0 |
 | 31 | `/projects/concord/milestones/1` — Milestone detail (no instance) | 9d2cb31 | `python3 -m unittest tests.unit.test_page_review_milestone -v` → RED before, GREEN after; candidate DOM: recovery link 0→1 at 44px, mount 151→195px, main text 204→225 chars, overflow 0; API still 404 |
 | 32 | `/projects/concord/audit` — Audit log | ac5bca3 | `python3 -m unittest tests.unit.test_page_review_audit -v` → RED before, GREEN after; candidate DOM: selects 19→44px, search 21→44px, Apply 32→44px, 50 rows and overflow 0 unchanged |
+| 33 | `/projects/concord/settings` — Settings | efed185 | `python3 -m unittest tests.unit.test_page_review_settings -v` → RED before, GREEN after; candidate DOM: fields 39/41→44px, buttons 32/34→44px, Save y 957→946 / 804→803px, overflow 0 |
 
-*(6 pages open)*
+*(5 pages open)*
 
 
 ## Open pages
 
 | # | page | gate | status |
 |---:|---|---|---|
-| 1 | `/projects/concord/settings` — Settings | screenshot at desktop and phone width + live DOM read + verdict | OPEN |
-| 2 | `/this-route-does-not-exist` — Deliberate 404 | screenshot at desktop and phone width + live DOM read + verdict | OPEN |
-| 3 | `/ (signed in)` — Home with a session | screenshot at desktop and phone width + live DOM read + verdict | OPEN |
-| 4 | `/notifications (signed in)` — Notifications with a session | screenshot at desktop and phone width + live DOM read + verdict | OPEN |
-| 5 | `/projects/concord/settings (signed in)` — Project settings with a session | screenshot at desktop and phone width + live DOM read + verdict | OPEN |
-| 6 | `/projects/concord/board (signed in)` — Board with a session | screenshot at desktop and phone width + live DOM read + verdict | OPEN |
+| 1 | `/this-route-does-not-exist` — Deliberate 404 | screenshot at desktop and phone width + live DOM read + verdict | OPEN |
+| 2 | `/ (signed in)` — Home with a session | screenshot at desktop and phone width + live DOM read + verdict | OPEN |
+| 3 | `/notifications (signed in)` — Notifications with a session | screenshot at desktop and phone width + live DOM read + verdict | OPEN |
+| 4 | `/projects/concord/settings (signed in)` — Project settings with a session | screenshot at desktop and phone width + live DOM read + verdict | OPEN |
+| 5 | `/projects/concord/board (signed in)` — Board with a session | screenshot at desktop and phone width + live DOM read + verdict | OPEN |
 
 ## Blocked
 
@@ -75,4 +75,4 @@ Opened 2026-11-25. Scope: every page of the live site, including signed-in surfa
 |---:|---|---|---|
 | — | `/projects/concord/milestones/1` data fix | live build `065e0a9` has no GET `/api/v1/projects/{slug}/milestones/{id}` (`curl` → 404 `No such API route.`); repo source registers `get_milestone` | Deploy owner: ship a concord build containing `api::milestones::get_milestone`, or add an equivalent slug-based GET route on live; then re-review. This branch cannot deploy. |
 
-*(1 fix blocked — 6 pages open)*
+*(1 fix blocked — 5 pages open)*
