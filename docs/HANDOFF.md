@@ -1337,7 +1337,7 @@ No required row remains. Blockers are external only: user-owned credentials/upst
 
 ## 2026-11-26 — slice 3 step 2: derived decision copy
 
-- PENDING on `page-review`. `humanize_enum`, `marked_excerpt`, stage-derived choose/avoid and derived missing-field avoid copy added in Rust; search and compare share the humanizer.
+- 4368f12 on `page-review`. `humanize_enum`, `marked_excerpt`, stage-derived choose/avoid and derived missing-field avoid copy added in Rust; search and compare share the humanizer.
 - `python3 -m unittest tests.unit.test_reforged_ui_port` → `Ran 21 tests in 68.007s — OK`; `cargo check -p concord-web` → `Finished` in 51.70s with 1 pre-existing warning.
 - Live candidate at 1440/390: 5 brief blocks, choose from the stated stage reason, avoid from missing licence/newcomer fields, no `complaint_first` in the brief, `…` on the truncated subtitle, contrast 0, overflow 0. JSON `parity-copy.json`; screenshots `parity-copy-{1440,390}.png`.
 

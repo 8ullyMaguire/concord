@@ -39,7 +39,7 @@ Then inject the block on the live home page at 1440/390 and re-read with `probe-
 
 ## Step 2 — humanize enums, mark truncation, derive choose/avoid
 
-**Status: shipped PENDING; ledger R52.**
+**Status: shipped 4368f12; ledger R52.**
 
 In `crates/web/src/lib.rs`:
 

@@ -30,7 +30,7 @@ A second comparison on the same day (`/home/alvaro/site-audits/concord-2026-11-2
 
 The served build scored 5.8/10 against the skeleton's 7.3/10 after slice 2. The gap is decision content and IA, not deployment. Spec: `docs/specs/2026-11-26-score-parity-spec.md`; plan: `docs/plans/2026-11-26-score-parity.md`. Steps: finish the visual migration, derive choose/avoid from stated fields, align compare as a row-wise table with an add affordance, explain search sort/health/snippets, then deploy and re-score. No invented fields, no reweighting, no React.
 
-Step 1 shipped f062d65 (R51); step 2 shipped PENDING (R52); steps 3–5 remain.
+Step 1 shipped f062d65 (R51); step 2 shipped 4368f12 (R52); steps 3–5 remain.
 
 | order | item | why the measurement forces it |
 |---:|---|---|
