@@ -74,6 +74,6 @@ Opened 2026-11-25. Scope: every page of the live site, including signed-in surfa
 | # | page | blocked on | exact unblock |
 |---:|---|---|---|
 | — | `/projects/concord/milestones/1` data fix | live build `065e0a9` has no GET `/api/v1/projects/{slug}/milestones/{id}` (`curl` → 404 `No such API route.`); repo source registers `get_milestone` | Deploy owner: ship a concord build containing `api::milestones::get_milestone`, or add an equivalent slug-based GET route on live; then re-review. This branch cannot deploy. |
-| — | all 4 open signed-in rows | `browser_vault list` has no Concord login; anonymous browser has 0 cookies and 0 localStorage keys, so `/ (signed in)` cannot be reviewed | Owner: user — run `browser_vault save_login` for `https://concord.polarisocial.xyz` in a masked prompt (or install an existing session cookie). Then rows 1..4 can be reviewed in order. |
+| — | all 4 open signed-in rows | `browser_vault list` has 2 Concord logins (identifier `polaris`); vault `fill` works, but the login POST returns `401 {"code":"unauthenticated","error":"invalid credentials"}` — so neither stored password matches a user on the live site | Owner: user — re-save a working login with `browser_vault save_login` (masked prompt) or authorize a throwaway account; then rows 1..4 can be reviewed in order. |
 
 *(2 blocked — 4 pages open)*
