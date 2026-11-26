@@ -60,15 +60,15 @@ Opened 2026-11-25. Scope: every page of the live site, including signed-in surfa
 | 36 | `/ (signed in)` — Home with a session | f2f8472 | `python3 -m unittest tests.unit.test_page_review_signed_in_nav -v` → RED before, GREEN after; candidate DOM: account 61→44px, Sign out 50→44 / 31→44px, header 70→53px at 1440, overflow 0 |
 | 37 | `/notifications (signed in)` — Notifications with a session | d91decd (docs only; row 4 fix `6c550cb` not deployed) | `python3 -m unittest tests.unit.test_page_review_notifications -v` → `Ran 4 tests in 0.264s — OK` proves source; live DOM with signed-in nav: main 61 chars, 0 h1, bare Sign in 22px, overflow 0 — deploy gap |
 | 38 | `/projects/concord/settings (signed in)` — Settings with a session | 8d92fdc (docs only; row 33 fix `efed185` not deployed) | `python3 -m unittest tests.unit.test_page_review_settings -v` → `Ran 3 tests in 0.159s — OK` proves source; live DOM: 34 fields, 8 buttons 32/34px, Save y 957/804, overflow 0 — deploy gap |
+| 39 | `/projects/concord/board (signed in)` — Board with a session | 1362e02 (docs only; row 17 fix `4c7a153` not deployed) | `python3 -m unittest tests.unit.test_page_review_board -v` → `Ran 3 tests in 0.198s — OK` proves source; live DOM: 9 columns/58 cards, filter 40px, Show all 28px, selects 23px, overflow 0 — deploy gap |
 
-*(1 page open)*
+*(0 pages open)*
 
 
 ## Open pages
 
 | # | page | gate | status |
 |---:|---|---|---|
-| 1 | `/projects/concord/board (signed in)` — Board with a session | screenshot at desktop and phone width + live DOM read + verdict | OPEN |
 
 ## Blocked
 
@@ -77,5 +77,6 @@ Opened 2026-11-25. Scope: every page of the live site, including signed-in surfa
 | — | `/projects/concord/milestones/1` data fix | live build `065e0a9` has no GET `/api/v1/projects/{slug}/milestones/{id}` (`curl` → 404 `No such API route.`); repo source registers `get_milestone` | Deploy owner: ship a concord build containing `api::milestones::get_milestone`, or add an equivalent slug-based GET route on live; then re-review. This branch cannot deploy. |
 | — | `/notifications (signed in)` live body | source fix from row 4 (`6c550cb`) renders h1 and 298-char private-inbox state; live build `065e0a9` still serves 61-char anonymous gate with a 22px link | Deploy owner: ship a build containing `6c550cb` (or current `misc.rs::notifications()`), then re-review. No new code needed on this branch. |
 | — | `/projects/concord/settings (signed in)` live form | row 33 fix `efed185` gives 44px fields/buttons in source; live build `065e0a9` still serves 39/41px fields and 32/34px buttons | Deploy owner: ship a build containing `efed185` (or current scoped CSS), then re-review. No new code needed on this branch. |
+| — | `/projects/concord/board (signed in)` live board | row 17 fix `4c7a153` gives 44px filter/selects in source; live build `065e0a9` still serves 40/28/23px controls | Deploy owner: ship a build containing `4c7a153` (or current board CSS), then re-review. No new code needed on this branch. |
 
-*(3 blocked — 1 page open)*
+*(4 blocked — 0 pages open)*

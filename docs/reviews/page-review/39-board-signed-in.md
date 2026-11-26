@@ -45,4 +45,4 @@ That proves the source fix; it does NOT prove the live page is fixed.
 Build/deploy deliberately not run: no code changed here; live site still
 serves `065e0a9`. Compile on thinkcentre before any deploy.
 
-Commit: see Done row 39 in `docs/plans/page-review-ledger.md`.
+Commit: 1362e02 (Done row 39 in `docs/plans/page-review-ledger.md`).
