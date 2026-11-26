@@ -162,7 +162,7 @@ pub async fn compare(
     body.close("section");
 
     body.open("p", &[("class", "compare-callout"), ("data-compare-constraint", "")])
-        .text("Pricing, alternatives and audience fit are not measured here. This table compares only the fields below.")
+        .text("Pricing, alternatives and audience fit are not measured here. This table compares only the fields below. Health is a 0–1 score; the scale is recorded, not a popularity rank.")
         .close("p");
 
     if projects.is_empty() {
@@ -186,12 +186,11 @@ pub async fn compare(
             let values: Vec<&str> = columns.iter().map(|column| column[index].as_str()).collect();
             let differs = values.iter().any(|value| *value != values[0]);
             body.open("tr", &[]);
-            body.open("th", &[("scope", "row")]).text(label).close("th");
+            let row_label = if differs { format!("{label} — differs") } else { label.to_string() };
+            body.open("th", &[("scope", "row")]).text(&row_label).close("th");
             for value in values {
                 let class = if differs { "compare-diff" } else { "" };
-                body.open("td", &[("class", class)]).text(value);
-                if differs { body.text(" differs"); }
-                body.close("td");
+                body.open("td", &[("class", class)]).text(value).close("td");
             }
             body.close("tr");
         }
