@@ -1275,3 +1275,13 @@ No required row remains. Blockers are external only: user-owned credentials/upst
 - No deploy, no live binary verification: the live build is still `065e0a9`. The 4 blocked rows remain with the deploy owner.
 - Gates at close: `python3 scripts/check_spec_drift.py && python3 scripts/check_e2e_sync.py` → `all checks passed` twice (`bounded (justified): 4   racy: 0   idle: 3`).
 
+## 2026-11-26 — deploy authorization
+
+- The standing page-review rule was “never deploy to the live site”: it kept a critique branch from changing production and forced every row to be proven on the served build, not on a local one. The user explicitly authorized deploys on 2026-11-26 to unblock the four deploy-gap rows; this is a one-session override of that invariant, not a change to the branch policy.
+- First deploy finished in 20m 30s: `{"version":"concord-rs 0.0.0+ada82cf+vendor"}`. Live browser then proved notifications served h1 + 295 chars + 44px CTA at 1440/390.
+- Origin check on `127.0.0.1:8006` proved `/api/v1/projects/concord/milestones/1` is registered (`{"code":"not_found","error":"milestone 1"}`); the public nginx rewrites 404s to `No such API route.`, and the project has zero milestones. The blocker was data/copy, not a missing route.
+- Second deploy finished in 15m 48s: `{"version":"concord-rs 0.0.0+f3c7ecc+vendor"}`. It shipped the honest missing-milestone sentence and a 44px Show all button.
+- Final live DOM at 1440/390: milestone message `No such milestone on this project. The project has no milestones yet.` + 44px roadmap link; notifications h1 + 295 chars + 0 small buttons; settings 34 fields and 8 buttons all 44px; board 59 fields/59 buttons all >=44px including Show all, 58 cards, overflow 0 on every surface. Screenshots: `/home/alvaro/site-audits/concord-2026-11-26/closed-*.png`.
+- Targeted tests before the second deploy: `python3 -m unittest tests.unit.test_page_review_milestone tests.unit.test_page_review_board -v` → `Ran 8 tests in 0.499s — OK`. Light gates at close: `python3 scripts/check_spec_drift.py && python3 scripts/check_e2e_sync.py` → `all checks passed` twice (`bounded (justified): 4   racy: 0   idle: 3`).
+- Ledger is now Done 1–44, 0 open, 0 blocked. Nothing remains on this goal.
+
