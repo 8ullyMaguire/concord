@@ -1365,3 +1365,8 @@ No required row remains. Blockers are external only: user-owned credentials/upst
 - `python3 -m unittest tests.unit.test_reforged_ui_port.TestScoreParityRefinement -v` → `Ran 1 test in 0.058s — OK`; `cargo check -p concord-web` → `Finished` in 5.95s with 2 pre-existing warnings.
 - Live candidate: evidence width 32px → 329px with the whole line readable; `Governance — differs`, 0 per-cell suffixes; health-scale callout; contrast 0 and overflow 0. JSON `parity-final2.json`; screenshots `parity-final2-*.png`.
 
+## 2026-11-26 — mobile compare overflow
+
+- PENDING on `page-review`. A 700px media query reduces compare-table font/padding and lets the row-label cell wrap; the deployed `77ccfe2` build measured +32px horizontal overflow at 390 on `/compare`, from the table.
+- `python3 -m unittest tests.unit.test_reforged_ui_port.TestScoreParityRefinement -v` → `Ran 1 test in 0.356s — OK`; gates `all checks passed` twice.
+

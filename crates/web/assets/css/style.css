@@ -2763,3 +2763,9 @@ body { background: var(--rf-paper); color: var(--rf-ink); }
 .compare-page .compare-table thead th { background: var(--rf-paper); color: var(--rf-accent); font-family: var(--rf-mono); font-size: .68rem; letter-spacing: .08em; }
 .compare-page .compare-table tbody th { color: var(--rf-ink); background: var(--rf-paper); white-space: nowrap; }
 .compare-page .compare-table .compare-diff { border-left: 3px solid var(--rf-accent); color: var(--rf-ink); }
+@media (max-width: 700px) {
+  .compare-page .compare-table { font-size: .72rem; }
+  .compare-page .compare-table th,
+  .compare-page .compare-table td { padding: .35rem; word-break: break-word; }
+  .compare-page .compare-table tbody th { white-space: normal; }
+}

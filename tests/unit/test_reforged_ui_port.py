@@ -108,6 +108,7 @@ class TestScoreParityRefinement(unittest.TestCase):
         self.assertIn('this table shows the differences, not which one wins', compare)
         self.assertIn('minmax(280px, 1fr)', css)
         self.assertIn('grid-column: 1 / -1', css)
+        self.assertIn('.compare-page .compare-table tbody th { white-space: normal; }', css)
 
 
 class TestScoreParitySearch(unittest.TestCase):
