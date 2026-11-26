@@ -423,6 +423,21 @@ Inject the candidate document at `/compare?projects=plausible,logseq` and re-rea
 1440/390: two tray chips, two cards, constraint and flip callouts, contrast 0, overflow 0,
 and no `[data-compare-tray]` after navigating home.
 
+## Slice 10 — GREEN search anatomy (slice 2, item 4)
+
+**Status: shipped PENDING; ledger R48.**
+
+In `top.rs::search`, add `data-rank` and a visible ordinal to each `<li>`, and an `EVIDENCE` line derived from `stage`, `governance_model`, `license` and `health_score`. Keep `MATCHES` conservative and the existing `health unmeasured` pill. Add a distinct empty-catalogue state when `total == 0` and the query is blank.
+
+Verify:
+
+```sh
+python3 -m unittest tests.unit.test_reforged_ui_port.TestSearchAnatomy -v
+cargo check -p concord-web
+```
+
+Then inject the candidate rows into the live `/search?q=concord` DOM at 1440/390: ranks 1..n, evidence lines, no `best match` claim, contrast 0 and overflow 0.
+
 ## Definition of done
 
 - All 7 new tests pass after being RED.

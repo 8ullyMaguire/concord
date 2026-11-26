@@ -35,6 +35,23 @@ pub struct SearchQuery {
     pub sort: String,
 }
 
+/// What this row actually states, without turning a hidden match into a visible fact.
+fn search_evidence(hit: &concord_db::search::ProjectHit) -> String {
+    let project = &hit.project;
+    let licence = project.license.as_deref().map(str::trim)
+        .filter(|value| !value.is_empty()).unwrap_or("not stated");
+    let health = match project.health_score {
+        Some(score) => format!("health {score:.2}"),
+        None => "health unmeasured".to_string(),
+    };
+    format!(
+        "stage {} · governance {} · licence {} · {}",
+        if project.stage.trim().is_empty() { "not stated" } else { project.stage.trim() },
+        if project.governance_model.trim().is_empty() { "not stated" } else { project.governance_model.trim() },
+        licence, health
+    )
+}
+
 /// `/search` — the catalogue, filtered, with the filters printed back.
 pub async fn search(
     State(pool): State<PgPool>,
@@ -107,6 +124,15 @@ pub async fn search(
             .open("a", &[("href", "/scout")]).text("Ask Scout").close("a")
             .close("div");
     }
+    if result.total == 0 && request.q.trim().is_empty() {
+        body.open("p", &[("class", "muted")])
+            .text("No projects are visible yet. This is an empty catalogue, not a failed search.")
+            .close("p")
+            .open("div", &[("class", "empty-state-actions")])
+            .open("a", &[("href", "/projects")]).text("Browse all projects").close("a")
+            .open("a", &[("href", "/scout")]).text("Ask Scout what to add").close("a")
+            .close("div");
+    }
     if !request.tag.trim().is_empty() || !request.model.trim().is_empty() {
         body.open("p", &[("class", "muted")])
             .text(&format!(
@@ -118,8 +144,11 @@ pub async fn search(
 
     if !result.results.is_empty() {
         body.open("ul", &[("class", "project-list"), ("data-grid", "browse")]);
-        for hit in &result.results {
-            body.open("li", &[])
+        for (rank, hit) in result.results.iter().enumerate() {
+            let position = rank + 1;
+            body.open("li", &[("data-rank", &position.to_string())])
+                .open("span", &[("class", "result-rank")])
+                .text(&format!("{position}.")).close("span")
                 .open("a", &[("href", &format!("/projects/{}", hit.project.slug))])
                 .text(&hit.project.name)
                 .close("a");
@@ -146,6 +175,9 @@ pub async fn search(
                     .text(&format!("MATCHES {}", matched.join(" · ")))
                     .close("p");
             }
+            body.open("p", &[("class", "decision-evidence")])
+                .text(&format!("EVIDENCE {}", search_evidence(hit)))
+                .close("p");
             body.close("li");
         }
         body.close("ul");

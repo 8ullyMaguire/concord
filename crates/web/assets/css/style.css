@@ -2725,3 +2725,15 @@ body { background: var(--rf-paper); color: var(--rf-ink); }
   text-transform: uppercase; letter-spacing: .06em; color: var(--rf-muted); }
 .compare-page .compare-card dd { margin: 0 0 .45rem; overflow-wrap: anywhere; }
 .compare-page .compare-link a { color: var(--rf-accent); }
+
+/* Search anatomy (slice 2, item 4) ---------------------------------------- */
+.project-list[data-grid="browse"] li[data-rank] { display: grid;
+  grid-template-columns: 2rem minmax(0, 1fr); column-gap: .5rem; }
+.project-list[data-grid="browse"] li[data-rank] > .result-rank {
+  grid-row: 1 / span 4; font-family: var(--rf-mono); font-size: .8rem;
+  color: var(--rf-muted); padding-top: .2rem;
+}
+.project-list[data-grid="browse"] .decision-evidence {
+  font-family: var(--rf-mono); font-size: .72rem; color: var(--rf-muted);
+  margin-top: .35rem; overflow-wrap: anywhere;
+}

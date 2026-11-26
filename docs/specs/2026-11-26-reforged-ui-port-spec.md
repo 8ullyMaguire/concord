@@ -124,6 +124,11 @@ must not be ported.
   and audience fit are not measured, and derives a flip condition from the stated fields.
   Unmeasured health and absent licence stay `unmeasured` / `Not stated`.
 
+## Slice 2 — search
+
+- **FR-13 — Rows carry rank and evidence.** Each result shows its position in the server's current sort and an `EVIDENCE` line built only from fields on the row: stage, governance, licence and health (or `unmeasured`). `MATCHES` still names only typed terms visibly present in name and description.
+- **FR-14 — Empty states differ.** A typed query with no hits offers fewer words, all projects and Scout; an empty catalogue says no projects are visible yet rather than pretending a search failed.
+
 ## Rejected alternatives
 
 - **Full React rewrite** — would discard the working Rust backend and 39 reviewed rows to

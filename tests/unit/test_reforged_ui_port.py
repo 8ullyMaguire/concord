@@ -97,6 +97,18 @@ class TestVisualTokens(unittest.TestCase):
 
 
 
+class TestSearchAnatomy(unittest.TestCase):
+    def test_rows_carry_rank_and_evidence(self):
+        src = search_source()
+        for marker in ('data-rank', 'EVIDENCE', 'search_evidence', 'unmeasured'):
+            self.assertIn(marker, src)
+
+    def test_empty_catalogue_is_not_a_failed_search(self):
+        src = search_source()
+        self.assertIn('No projects are visible yet', src)
+        self.assertIn('empty-state-actions', src)
+
+
 class TestCompareRoute(unittest.TestCase):
     def test_route_is_registered(self):
         src = LIB.read_text()
