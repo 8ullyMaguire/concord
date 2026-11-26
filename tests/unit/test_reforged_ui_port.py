@@ -99,6 +99,14 @@ class TestVisualTokens(unittest.TestCase):
 
 
 
+class TestScoreParitySearch(unittest.TestCase):
+    def test_search_explains_sort_health_and_snippets(self):
+        src = TOP.read_text()
+        for marker in ('Sorted by', 'Health is a 0–1 score',
+                       'No typed term is visible', 'marked_excerpt(&hit.project.description'):
+            self.assertIn(marker, src)
+
+
 class TestScoreParityCompare(unittest.TestCase):
     def test_compare_is_an_aligned_table_with_a_known_slug_list(self):
         src = COMPARE.read_text()

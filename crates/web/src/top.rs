@@ -132,6 +132,13 @@ pub async fn search(
             ))
             .close("p");
     }
+    body.open("p", &[("class", "muted"), ("data-search-sort", "")])
+        .text(&format!("Sorted by {}; this is the server's order, not a popularity ranking.",
+                       if result.sort.trim().is_empty() { "relevance" } else { &result.sort }))
+        .close("p");
+    body.open("p", &[("class", "muted"), ("data-health-legend", "")])
+        .text("Health is a 0–1 score; unmeasured means no score was recorded.")
+        .close("p");
 
     if !result.results.is_empty() {
         body.open("ul", &[("class", "project-list"), ("data-grid", "browse")]);
@@ -143,6 +150,9 @@ pub async fn search(
                 .open("a", &[("href", &format!("/projects/{}", hit.project.slug))])
                 .text(&hit.project.name)
                 .close("a");
+            body.open("p", &[("class", "search-snippet")])
+                .text(&crate::marked_excerpt(&hit.project.description, 160))
+                .close("p");
             // Health only when measured: `min_health` filters on a score, so a hit with no score is a hit whose position the
             // reader cannot check — saying so is more useful than printing 0.00.
             match hit.project.health_score {
@@ -164,6 +174,10 @@ pub async fn search(
             if !matched.is_empty() {
                 body.open("p", &[("class", "decision-match")])
                     .text(&format!("MATCHES {}", matched.join(" · ")))
+                    .close("p");
+            } else if !query_terms.is_empty() {
+                body.open("p", &[("class", "decision-match muted")])
+                    .text("No typed term is visible in this row; it may have matched a tag or language.")
                     .close("p");
             }
             body.open("p", &[("class", "decision-evidence")])
