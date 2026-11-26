@@ -26,6 +26,10 @@ A second comparison on the same day (`/home/alvaro/site-audits/concord-2026-11-2
 
 **Status: items 1–5 shipped (f9195b5, R46–R49) and deployed as `5e3ef21`; slice 2 complete. R50 records the served re-score.**
 
+## 2026-11-26 — Score parity (slice 3, planned)
+
+The served build scored 5.8/10 against the skeleton's 7.3/10 after slice 2. The gap is decision content and IA, not deployment. Spec: `docs/specs/2026-11-26-score-parity-spec.md`; plan: `docs/plans/2026-11-26-score-parity.md`. Steps: finish the visual migration, derive choose/avoid from stated fields, align compare as a row-wise table with an add affordance, explain search sort/health/snippets, then deploy and re-score. No invented fields, no reweighting, no React.
+
 | order | item | why the measurement forces it |
 |---:|---|---|
 | 1 | Paper system owns the chrome: nav, cookie bar, hero, section headings, mono eyebrows, rust accent; remove cool gradient and pastel SaaS chips | Live home vision pass: serif reaches card titles only; white/white/cream banding; purple accent from the old shell |
