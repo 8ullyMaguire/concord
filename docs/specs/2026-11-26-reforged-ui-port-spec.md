@@ -1,0 +1,95 @@
+---
+title: "2026-11-26 — Reforged UI port spec"
+type: spec
+status: planned
+date: 2026-11-26
+---
+
+# Reforged UI port — what and why
+
+## Decision
+
+Port the **decision-first UI/IA patterns** from the greenfield skeleton into the current
+server-rendered Rust/Axum Concord. Do not rewrite the site in React and do not copy the
+skeleton wholesale. The current app owns the data, the routes, the permissions and the
+tests; the skeleton owns a better way to present a decision.
+
+## Evidence
+
+Measured side by side on 2026-11-26, full report at
+`/home/alvaro/site-audits/concord-2026-11-26/comparison-report.md`:
+
+| measure | skeleton | current build |
+|---|---:|---:|
+| weighted UI/UX score | 7.8 / 10 | 5.2 / 10 |
+| project page scroll height @1440 | 3,872px | 69,163px |
+| mobile home scroll height @390 | 6,351px | 10,594px |
+| search main text length | 4,676 chars | 127 chars on zero results |
+| contrast failures on home | 15 light / 5 dark | 0 |
+| small targets (<44px), project @1440 | 15 | 97 |
+
+The skeleton wins because it answers “is this for me?”, states what it does not know,
+explains search results, and makes comparison a fixed-schema decision. It loses on
+contrast hygiene and has real defects (mobile header wrap, global compare tray); those
+must not be ported.
+
+## Goals
+
+- **FR-1 — Decision brief on project pages.** Every `/projects/{slug}` overview gains a
+  bounded block with `What it is`, `Best for` and `What this page does not know`, injected
+  from DOM text already on the page. Missing values read `Not stated`; nothing is invented.
+- **FR-2 — Search recovery and explanation.** Zero-result search gains recovery actions
+  (fewer words, browse all, Scout). Result rows gain a `MATCHES` line only when query
+  terms actually occur in visible row text.
+- **FR-3 — Reforged visual tokens.** Additive CSS tokens for warm paper, near-black ink,
+  vermilion accent, serif headings and mono metadata, applied to the chrome and the new
+  decision blocks without removing the existing palette.
+- **FR-4 — Mobile header repair.** At <=700px the header is one horizontally scrollable
+  nav row with 44px targets; no duplicate search input, no logo/wordmark overlap.
+- **FR-5 — Preservation.** All 39 reviewed routes, nav destinations, tabs, assets and
+  session hooks remain. No new JS file is added; behaviour lives in `index.js` (global)
+  and `search.js` (search page), with CSS in `style.css`.
+- **FR-6 — Evidence.** Each requirement has a source-level test plus a browser DOM
+  measurement. Unknown values are written `Not stated`, never zero.
+
+## Non-goals
+
+- No React/Vite/TypeScript rewrite, no bundler and no SPA.
+- No new `/compare` route. The current source has no compare handler (`grep` found none),
+  so the fixed-schema compare table is documented as future work, not faked.
+- No star ratings, no invented health/score numbers, no “winner badge”.
+- No deploy and no edits to the live site or the `port-rust` branch.
+- No wholesale colour replacement: the existing palette stays available; new tokens are
+  scoped and additive so existing pages keep their verified contrast.
+- No port of the skeleton's known defects: sticky compare tray across routes, repeated
+  alternative copy, 10px metadata text, wrapped mobile header search.
+
+## Compatibility surface
+
+- Branch: `page-review`, from `e9fbec7` + `86292fb`.
+- Files in scope: `crates/web/assets/css/style.css`,
+  `crates/web/assets/js/index.js`, `crates/web/assets/js/search.js`,
+  `tests/unit/test_reforged_ui_port.py`, and the docs named in the plan.
+- No Rust handler changes. Assets are compiled into the binary for production, but
+  `CONCORD_ASSET_DIR` allows browser verification without a rebuild.
+- The page-review ledger's 39 Done rows and 4 Blocked rows stay unchanged; the port is a
+  post-review change, not a re-opened row.
+
+## Success criteria
+
+1. `python3 -m unittest tests.unit.test_reforged_ui_port -v` — all new guards pass after
+   being observed RED first.
+2. Targeted page-review tests for home, search and project overview still pass.
+3. Browser DOM probe at 1440 and 390: decision brief present on project overview,
+   zero-result recovery present on search, header overflow 0, no new `innerHTML`, and no
+   text with computed contrast under 4.5:1 in the new blocks.
+4. `git status --short` clean at the end of the turn; no deploy performed.
+
+## Rejected alternatives
+
+- **Full React rewrite** — would discard the working Rust backend and 39 reviewed rows to
+  gain a visual system that ports in CSS and two vanilla scripts.
+- **Pixel-copy of the skeleton** — would import its unresolved defects (contrast, mobile
+  header, global compare tray) along with the good ideas.
+- **Add compare in this slice** — the handler does not exist; adding a route, schema and
+  selection state is a separate feature with its own spec, not a UI port.

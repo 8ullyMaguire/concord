@@ -9,6 +9,15 @@ This file is the **plan** for that work: nine steps, each deployable on its own,
 and the command that proves it landed. It is ordered by risk removed per hour, not by tidiness. (Step 9 was added on 2026-11-15 when
 the meta-tests were repaired and measured that the gate runs 8 of the tree's 29 e2e suites.)
 
+## 2026-11-26 — Reforged UI port (current, bounded)
+
+**Status: planned.** A separate, bounded product slice is now in front of the structural steps. The side-by-side comparison
+(`/home/alvaro/site-audits/concord-2026-11-26/comparison-report.md`) scored the greenfield skeleton 7.8/10 against the live
+build's 5.2/10. The port takes three decision patterns — a project decision brief, search recovery/explanation, and warm
+paper/serif/mono tokens with a repaired mobile header — without adopting React, adding a compare route, or copying the
+skeleton's contrast and sticky-tray defects. Spec: `docs/specs/2026-11-26-reforged-ui-port-spec.md`. Plan:
+`docs/plans/2026-11-26-reforged-ui-port.md`. Steps 1–9 below remain the code-shape program; this slice does not close them.
+
 ## Non-goals
 
 Written down because a refactor is where scope goes to die.

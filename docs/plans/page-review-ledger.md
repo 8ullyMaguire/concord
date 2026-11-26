@@ -62,6 +62,12 @@ Opened 2026-11-25. Scope: every page of the live site, including signed-in surfa
 | 38 | `/projects/concord/settings (signed in)` — Settings with a session | 8d92fdc (docs only; row 33 fix `efed185` not deployed) | `python3 -m unittest tests.unit.test_page_review_settings -v` → `Ran 3 tests in 0.159s — OK` proves source; live DOM: 34 fields, 8 buttons 32/34px, Save y 957/804, overflow 0 — deploy gap |
 | 39 | `/projects/concord/board (signed in)` — Board with a session | 1362e02 (docs only; row 17 fix `4c7a153` not deployed) | `python3 -m unittest tests.unit.test_page_review_board -v` → `Ran 3 tests in 0.198s — OK` proves source; live DOM: 9 columns/58 cards, filter 40px, Show all 28px, selects 23px, overflow 0 — deploy gap |
 
+## Post-review change (not a re-opened row)
+
+| # | change | commit | gate |
+|---:|---|---|---|
+| R40 | Reforged UI/IA port: decision brief, search recovery, tokens/mobile header | planned | `python3 -m unittest tests.unit.test_reforged_ui_port -v` → pending; browser probe pending |
+
 *(0 pages open)*
 
 
