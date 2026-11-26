@@ -440,7 +440,7 @@ Then inject the candidate rows into the live `/search?q=concord` DOM at 1440/390
 
 ## Slice 11 — GREEN reusable empty states (slice 2, item 5)
 
-**Status: shipped PENDING; ledger R49.**
+**Status: shipped 57e4f49; ledger R49.**
 
 Add `crates/web/src/empty.rs` with `empty_state(out, message, actions)` and named copy constants. Call it from `compare.rs`, `top.rs::search` and `top.rs::lists`. Do not add a `/vault` route: none exists in the Rust app, and inventing one would be a new product surface, not a copy port.
 

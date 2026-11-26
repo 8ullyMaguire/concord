@@ -1319,7 +1319,7 @@ No required row remains. Blockers are external only: user-owned credentials/upst
 
 ## 2026-11-26 — slice 2, item 5: empty states
 
-- PENDING on `page-review`. New `crates/web/src/empty.rs` holds one voice for no selection, no comparison, no hits, an empty catalogue and no lists; `compare.rs` and `top.rs` call it. The Rust app has no vault route, so none was invented.
+- 57e4f49 on `page-review`. New `crates/web/src/empty.rs` holds one voice for no selection, no comparison, no hits, an empty catalogue and no lists; `compare.rs` and `top.rs` call it. The Rust app has no vault route, so none was invented.
 - `python3 -m unittest tests.unit.test_reforged_ui_port -v` → RED (missing shared module; then 2 stale guards), then `Ran 18 tests in 1.182s — OK`. `cargo check -p concord-web` → `Finished` in 0.26s, 1 pre-existing warning.
 - Live candidate at compare/search/lists at 1440/390: 3/3/2 recovery links, minimum height 44px in all three, contrast 0, overflow 0. JSON `slice2-empty.json`; screenshots `slice2-empty-{compare,search,lists}-{1440,390}.png`. No deploy.
 
