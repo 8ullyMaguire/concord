@@ -1361,7 +1361,7 @@ No required row remains. Blockers are external only: user-owned credentials/upst
 
 ## 2026-11-26 — slice 3 refinement 2
 
-- PENDING on `page-review`. Search result children now span the card grid instead of the 32px rank column; compare marks a row once in its label and states the 0–1 health scale.
+- 982689c on `page-review`. Search result children now span the card grid instead of the 32px rank column; compare marks a row once in its label and states the 0–1 health scale.
 - `python3 -m unittest tests.unit.test_reforged_ui_port.TestScoreParityRefinement -v` → `Ran 1 test in 0.058s — OK`; `cargo check -p concord-web` → `Finished` in 5.95s with 2 pre-existing warnings.
 - Live candidate: evidence width 32px → 329px with the whole line readable; `Governance — differs`, 0 per-cell suffixes; health-scale callout; contrast 0 and overflow 0. JSON `parity-final2.json`; screenshots `parity-final2-*.png`.
 
