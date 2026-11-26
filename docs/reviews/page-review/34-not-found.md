@@ -62,4 +62,4 @@ the project (glibc mismatch); live site still serves `065e0a9`. Compile on
 thinkcentre before any deploy; the candidate DOM above is the measured proof,
 not a live deployment.
 
-Commit: see the Done entry in `docs/plans/page-review-ledger.md`.
+Commit: 49c028f (see the Done entry in `docs/plans/page-review-ledger.md`).
