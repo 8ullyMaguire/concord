@@ -840,6 +840,9 @@ a.card { display: block; color: inherit; }
   border-top: 1px solid var(--slate-200);
 }
 .charter-actions [data-dirty] { margin-right: auto; font-size: 0.82rem; color: var(--slate-600); }
+/* Page review row 33: settings fields measured 39/41px and buttons 32/34px. */
+#settings-root input, #settings-root select, #settings-root textarea { min-height: 44px; }
+#settings-root .btn { min-height: 44px; }
 
 /* Project sub-page navigation.
 
