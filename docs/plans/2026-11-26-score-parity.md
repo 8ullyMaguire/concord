@@ -113,6 +113,8 @@ Inject at `/search?q=governance`: ranks 1–7, 7 snippets, sort line, health leg
 
 ## Step 6 — close the re-score defects (refinement)
 
+**Status: shipped PENDING; ledger R55.**
+
 After the first parity deploy (`439b5ee`), live scored below the skeleton because:
 the project description at exactly 240 chars lost its `…`; Basis said `Evidence: Stated on this page` while per-claim evidence was partial; compare used colour-only diff marks, an unanchored `lead` in the flip copy, and unlinked project names; search evidence wrapped mid-word in narrow cards.
 

@@ -99,6 +99,16 @@ class TestVisualTokens(unittest.TestCase):
 
 
 
+class TestScoreParityRefinement(unittest.TestCase):
+    def test_rescore_defects_are_fixed(self):
+        lib = LIB.read_text(); compare = COMPARE.read_text(); css = CSS.read_text()
+        self.assertIn('chars.len() >= limit', lib)
+        self.assertIn('partial — see per-claim evidence', lib)
+        self.assertIn(' differs', compare)
+        self.assertIn('this table shows the differences, not which one wins', compare)
+        self.assertIn('minmax(280px, 1fr)', css)
+
+
 class TestScoreParitySearch(unittest.TestCase):
     def test_search_explains_sort_health_and_snippets(self):
         src = TOP.read_text()

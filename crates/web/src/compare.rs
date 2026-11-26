@@ -176,7 +176,10 @@ pub async fn compare(
         body.open("thead", &[]).open("tr", &[]);
         body.open("th", &[]).text("Field").close("th");
         for project in &projects {
-            body.open("th", &[]).text(&project.name).close("th");
+            body.open("th", &[]);
+            body.open("a", &[("href", &format!("/projects/{}", project.slug))])
+                .text(&project.name).close("a");
+            body.close("th");
         }
         body.close("tr").close("thead").open("tbody", &[]);
         for (index, label) in labels.iter().enumerate() {
@@ -186,7 +189,9 @@ pub async fn compare(
             body.open("th", &[("scope", "row")]).text(label).close("th");
             for value in values {
                 let class = if differs { "compare-diff" } else { "" };
-                body.open("td", &[("class", class)]).text(value).close("td");
+                body.open("td", &[("class", class)]).text(value);
+                if differs { body.text(" differs"); }
+                body.close("td");
             }
             body.close("tr");
         }
@@ -199,7 +204,7 @@ pub async fn compare(
             || project.newcomer_response_hours.is_none()
     });
     let flip = if needs_field {
-        "Flip this decision if a project here states a licence, a measured health score or a newcomer response and your lead does not."
+        "Flip this decision if your use case depends on a stated licence, a measured health gap or a newcomer response; this table shows the differences, not which one wins."
     } else {
         "Flip this decision if your use case depends on pricing, alternatives or audience fit, which this table does not measure."
     };

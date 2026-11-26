@@ -2755,6 +2755,7 @@ body { background: var(--rf-paper); color: var(--rf-ink); }
 .health-unmeasured { color: var(--rf-muted); }
 .card-link-hint { color: var(--rf-accent); }
 
+.project-list[data-grid="browse"] { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
 .compare-page .compare-table { width: 100%; border-collapse: collapse; margin: 1.2rem 0; font-size: .84rem; }
 .compare-page .compare-table th,
 .compare-page .compare-table td { border: 1px solid var(--rf-rule); padding: .6rem .7rem; text-align: left; vertical-align: top; }

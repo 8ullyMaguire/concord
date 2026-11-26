@@ -1353,3 +1353,9 @@ No required row remains. Blockers are external only: user-owned credentials/upst
 - `python3 -m unittest tests.unit.test_reforged_ui_port.TestScoreParitySearch -v` → `Ran 1 test in 0.002s — OK`; `cargo check -p concord-web` → `Finished` in 0.58s with 1 pre-existing warning.
 - Live candidate at 1440/390: ranks 1–7, 7 snippets, sort line, health legend, 6 hidden-match notes, no `best match` claim, contrast 0, overflow 0. JSON `parity-search.json`; screenshots `parity-search-{1440,390}.png`.
 
+## 2026-11-26 — slice 3 refinement
+
+- PENDING on `page-review`. Exact-length descriptions get `…`; Basis says evidence is partial; compare diff cells carry a text marker, column headers link to projects, and the flip callout no longer names an unestablished lead; search cards get a 280px minimum track.
+- `python3 -m unittest tests.unit.test_reforged_ui_port.TestScoreParityRefinement -v` → RED then `Ran 1 test in 0.620s — OK`; `cargo check -p concord-web` → `Finished` in 13.48s with 2 pre-existing warnings.
+- Live candidate at 1440: subtitle `…`, Basis `partial`, 8 text-marked diff cells, 2 linked headers, new flip copy, search 3 × 362px cards, contrast 0, overflow 0. JSON `parity-refined.json`; screenshots `parity-refined-*.png`.
+

@@ -475,12 +475,13 @@ pub(crate) fn humanize_enum(value: &str) -> String {
 /// Mark a cut-off string without changing the stored value.
 pub(crate) fn marked_excerpt(value: &str, limit: usize) -> String {
     let chars: Vec<char> = value.trim().chars().collect();
-    if chars.len() <= limit {
-        return chars.into_iter().collect();
+    if chars.len() >= limit {
+        let mut cut: String = chars[..limit].iter().collect();
+        cut.push('…');
+        cut
+    } else {
+        chars.into_iter().collect()
     }
-    let mut cut: String = chars[..limit].iter().collect();
-    cut.push('…');
-    cut
 }
 
 fn brief_choose_if(description: &str, stage: &str, because: &str) -> String {
@@ -523,7 +524,7 @@ fn brief_basis(project: &concord_db::projects::Project) -> String {
         "Governance: {} · Visibility: {} · Intake: {} · Licence: {} · Stage: {} · Evidence: {}",
         &humanize_enum(&project.governance_model), &humanize_enum(&project.visibility),
         &humanize_enum(&project.intake_mode), licence, &humanize_enum(&project.stage),
-        stated(project.updated_at > 0.0)
+        "partial — see per-claim evidence"
     )
 }
 
