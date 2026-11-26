@@ -2647,3 +2647,50 @@ body { background: var(--rf-paper); color: var(--rf-ink); }
   }
   .decision-grid { grid-template-columns: 1fr; }
 }
+
+/* Reforged chrome (slice 2) ----------------------------------------------- */
+/* The first port painted the body and one decision block; the header, cookie
+   bar, hero and section headings stayed in the indigo/pastel system. These are
+   additive overrides at the end of the cascade, so the old rules remain for
+   surfaces outside this slice but no longer own the landing chrome. */
+.site-header { background: var(--rf-paper); border-bottom-color: var(--rf-rule); }
+.cookie-notice { background: var(--rf-paper); border-bottom: 1px solid var(--rf-rule); }
+.cookie-notice .btn { min-height: 44px; }
+.brand-tile { background: var(--rf-accent); }
+.brand-name, .hero-title, .section-title {
+  font-family: var(--rf-serif); color: var(--rf-ink); font-weight: 600;
+}
+.site-nav .nav-group-label { font-family: var(--rf-mono); color: var(--rf-muted); }
+.site-nav a:hover { background: rgba(156, 59, 37, .08); color: var(--rf-accent); }
+.site-nav a.active { background: transparent; color: var(--rf-accent);
+  border-radius: 0; border-bottom: 2px solid var(--rf-accent); }
+.hero {
+  background: var(--rf-paper); border: 1px solid var(--rf-rule);
+  border-left: 4px solid var(--rf-accent); border-radius: 0;
+  color: var(--rf-ink); text-align: left;
+}
+.hero-title .gradient {
+  background: none; color: var(--rf-accent);
+  -webkit-text-fill-color: var(--rf-accent);
+}
+.hero-sub { color: var(--rf-muted); margin-left: 0; }
+.hero-actions { justify-content: flex-start; }
+.hero .btn-outline { border-color: var(--rf-rule); color: var(--rf-ink); }
+.section-sub { font-family: var(--rf-mono); color: var(--rf-muted); }
+.flip-section { background: var(--rf-paper); color: var(--rf-ink);
+  border-top: 1px solid var(--rf-rule); }
+.flip-section em { color: var(--rf-accent); }
+/* The dark-band descendants have explicit earlier colors; inherit is not enough. */
+.flip-section h2 { color: var(--rf-ink); }
+.flip-section p { color: var(--rf-ink); }
+.flip-section p.small { color: var(--rf-muted); }
+.flip-section a:not(.btn):not(.btn-hero):not(.btn-primary):not(.btn-ghost) {
+  color: var(--rf-accent);
+}
+/* nth-child(n) matches every chip and has the specificity of the old
+   nth-child(2..6) palette rules, which are earlier in this file. */
+.grid-responsive-3 .card::before,
+.grid-responsive-3 .card:nth-child(n)::before {
+  background: transparent; color: var(--rf-accent);
+  border: 1px solid var(--rf-rule); border-radius: 0;
+}

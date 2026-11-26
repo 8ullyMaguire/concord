@@ -83,5 +83,24 @@ class TestVisualTokens(unittest.TestCase):
         self.assertIn('justify-content: flex-start', block)
 
 
+
+class TestChromePort(unittest.TestCase):
+    def test_slice2_override_block_exists(self):
+        css = CSS.read_text()
+        block = css[css.index('/* Reforged chrome (slice 2)'):]
+        for marker in ('.site-header', 'var(--rf-paper)', '.cookie-notice',
+                       '.hero-title .gradient', '-webkit-text-fill-color',
+                       '.section-title', '.grid-responsive-3 .card:nth-child(n)::before',
+                       '.flip-section h2', '.flip-section p.small',
+                       'min-height: 44px'):
+            self.assertIn(marker, block)
+
+    def test_old_gradient_is_overridden_not_deleted(self):
+        css = CSS.read_text()
+        marker = css.index('/* Reforged chrome (slice 2)')
+        self.assertIn('linear-gradient(135deg', css[:marker])
+        self.assertIn('background: var(--rf-paper)', css[marker:])
+
+
 if __name__ == '__main__':
     unittest.main()

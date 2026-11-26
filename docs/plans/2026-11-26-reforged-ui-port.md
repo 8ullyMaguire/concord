@@ -300,6 +300,63 @@ After GREEN:
 - Commit docs + code together with a conventional commit message naming what the plan
   caught and what was not ported.
 
+## Slice 7 — GREEN chrome ownership (slice 2, item 1)
+
+**Status: shipped 8fcdfe7; ledger R45.**
+
+Measured before code at 1440/390 (snapshot: `slice2-before.json`): header
+`rgba(255,255,255,.95)`, cookie `rgb(248,250,252)`, hero gradient lavender→white→pink,
+hero/section titles `system-ui`, icon chip `rgb(238,242,255)` on indigo. The second
+comparison called this a half-finished hybrid; fix the chrome before adding any more
+decision scaffolding.
+
+Append one scoped override block after the existing Reforged layer in
+`crates/web/assets/css/style.css`, introduced by `/* Reforged chrome (slice 2) */`:
+
+```css
+.site-header { background: var(--rf-paper); border-bottom-color: var(--rf-rule); }
+.cookie-notice { background: var(--rf-paper); border-bottom: 1px solid var(--rf-rule); }
+.cookie-notice .btn { min-height: 44px; }
+.brand-tile { background: var(--rf-accent); }
+.brand-name, .hero-title, .section-title { font-family: var(--rf-serif); color: var(--rf-ink); }
+.hero { background: var(--rf-paper); border: 1px solid var(--rf-rule);
+        border-left: 4px solid var(--rf-accent); border-radius: 0;
+        color: var(--rf-ink); text-align: left; }
+.hero-title .gradient { background: none; color: var(--rf-accent);
+                        -webkit-text-fill-color: var(--rf-accent); }
+.hero-sub { color: var(--rf-muted); margin-left: 0; }
+.hero-actions { justify-content: flex-start; }
+.section-sub { font-family: var(--rf-mono); color: var(--rf-muted); }
+.grid-responsive-3 .card::before,
+.grid-responsive-3 .card:nth-child(n)::before {
+  background: transparent; color: var(--rf-accent);
+  border: 1px solid var(--rf-rule); border-radius: 0;
+}
+```
+
+`nth-child(n)` is load-bearing: the old six `nth-child(2..6)` rules have higher specificity
+than a bare `::before`. Sass-style deletion is not used; the old rules remain reachable but
+lose the cascade. No Rust handler, JavaScript, route or data changes: `cargo check` is not
+part of this slice.
+
+Verify:
+
+```sh
+cd /home/alvaro/code/rust/concord
+python3 -m unittest tests.unit.test_reforged_ui_port.TestChromePort -v
+# Ran N tests ... OK
+```
+
+Re-inject the same block into the live DOM at 1440 and 390 and re-read computed styles:
+header/cookie/hero `rgb(247,244,236)`, hero/section titles `Source Serif 4`, gradient
+`-webkit-text-fill-color` rust, icon chip transparent with rust text and rule border,
+overflow 0, no new contrast failures in the changed chrome.
+
+First injection exposed a real miss, not a probe artifact: `.flip-section h2` and its two
+paragraphs stayed white/slate on paper (`1.10:1`, `1.35:1`) because earlier descendant
+rules set explicit colors. The green block therefore also overrides those four selectors;
+unknown contrast is never waved through.
+
 ## Definition of done
 
 - All 7 new tests pass after being RED.

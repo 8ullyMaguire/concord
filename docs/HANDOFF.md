@@ -1292,3 +1292,10 @@ No required row remains. Blockers are external only: user-owned credentials/upst
 - No code changed in this comparison turn; the preview server was local only and no deploy was performed.
 - Gates for the documentation update: `python3 scripts/check_spec_drift.py && python3 scripts/check_e2e_sync.py` → `all checks passed` twice (`bounded (justified): 4   racy: 0   idle: 3`).
 
+## 2026-11-26 — slice 2, item 1: paper chrome
+
+- 8fcdfe7 on `page-review`. Scoped additive CSS block after the Reforged layer: paper header/cookie bar/hero, serif hero and section titles, rust gradient text-fill and brand tile, mono eyebrows, transparent rust-ruled icon chips, 44px cookie buttons, and explicit paper ink on the previously dark flip-band descendants.
+- `python3 -m unittest tests.unit.test_reforged_ui_port -v` → RED 2 errors before CSS, then `Ran 9 tests in 0.251s — OK`. No Rust changed; no cargo check; no deploy.
+- Live DOM at 1440/390, candidate CSS injected only: header/cookie/hero `rgb(247,244,236)`, hero/section titles `Source Serif 4`, gradient fill rust, chip transparent/rust/rule, contrast failures 1→0, small targets 15, overflow 0. Before/after JSON: `slice2-before.json`, `slice2-after.json`; screenshots `slice2-before-home-*.png`, `slice2-after-home-*.png` in `/home/alvaro/site-audits/concord-2026-11-26/`.
+- First injection exposed a real descendant-color miss on `.flip-section` (`1.10:1` / `1.35:1`); fixed with explicit overrides rather than waiving the contrast probe.
+

@@ -71,6 +71,7 @@ Opened 2026-11-25. Scope: every page of the live site, including signed-in surfa
 | # | change | commit | gate |
 |---:|---|---|---|
 | R40 | Reforged UI/IA port: server-rendered decision brief, search recovery, tokens/mobile header | 5a58f7f | `python3 -m unittest tests.unit.test_reforged_ui_port -v && cargo check -p concord-web 2>&1` → `Ran 7 tests in 0.155s — OK`, build `Finished` in 11.28s. Live DOM before: 0 briefs; candidate server markup injected after: 3 blocks, `Audience: Not stated`, truncated `…`, contrast 16.61/6.49, overflow 0. Earlier 390 probe: 9 nav links >=44px, `Scout` left 16px | 
+| R45 | Slice 2 item 1: paper chrome owns header, cookie bar, hero, headings and accent | 8fcdfe7 | `python3 -m unittest tests.unit.test_reforged_ui_port -v` → RED 2 errors before CSS, `Ran 9 tests in 0.251s — OK` after. Live DOM before: header `rgba(255,255,255,.95)`, cookie `rgb(248,250,252)`, hero gradient lavender→white→pink, hero/section titles `system-ui`, chip pastel/indigo. After injected override at 1440/390: header/cookie/hero `rgb(247,244,236)`, titles `Source Serif 4`, gradient text-fill rust, chip transparent/rust/rule, contrast 1→0 failures, small targets 15, overflow 0. CSS only; no Rust changed, no cargo check, no deploy. |
 
 *(0 pages open)*
 

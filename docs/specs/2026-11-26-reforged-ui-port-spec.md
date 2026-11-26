@@ -89,6 +89,19 @@ must not be ported.
    text with computed contrast under 4.5:1 in the new blocks.
 4. `git status --short` clean at the end of the implementation turn; two later deploys were performed under explicit authorization and are recorded in `docs/HANDOFF.md`.
 
+## Slice 2 — chrome ownership (2026-11-26)
+
+- **FR-7 — Paper owns the chrome.** `.site-header`, `.cookie-notice`, `.hero` and
+  `.section-title` use `--rf-paper`, `--rf-ink`, `--rf-rule` and `--rf-accent`. The cool
+  gradient hero, pastel SaaS icon chips and indigo brand tile are overridden by the same
+  additive layer that already paints the decision brief; no old rule is deleted, so the
+  verified palette stays reachable for surfaces outside this slice.
+- **FR-8 — Measured handoff.** Before the change at 1440 and 390: header
+  `rgba(255,255,255,.95)`, cookie `rgb(248,250,252)`, hero gradient
+  `linear-gradient(135deg,#e0e7ff,#fff,#fce7f3)`, hero title `system-ui`, section title
+  `system-ui`, icon chip `rgb(238,242,255)/rgb(79,70,229)`. The green field-guide target is
+  paper/ink/rust with serif headings and mono eyebrows. Unknown contrast is never assumed.
+
 ## Rejected alternatives
 
 - **Full React rewrite** — would discard the working Rust backend and 39 reviewed rows to

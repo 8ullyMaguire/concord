@@ -24,6 +24,8 @@ A second comparison on the same day (`/home/alvaro/site-audits/concord-2026-11-2
 
 **Decision: continue.** The skeleton wins on decision support, but its own contrast, header, duplicated-copy and state-leak defects are real. Port the patterns, not the artifact.
 
+**Status: item 1 shipped 8fcdfe7 (see ledger R45); items 2–5 remain planned.**
+
 | order | item | why the measurement forces it |
 |---:|---|---|
 | 1 | Paper system owns the chrome: nav, cookie bar, hero, section headings, mono eyebrows, rust accent; remove cool gradient and pastel SaaS chips | Live home vision pass: serif reaches card titles only; white/white/cream banding; purple accent from the old shell |
