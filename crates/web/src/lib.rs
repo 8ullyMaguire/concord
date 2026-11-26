@@ -14,6 +14,7 @@
 //!   the API does not return is a lie, and the only way to keep them equal is for both to call one function.
 
 pub mod html;
+pub mod compare;
 pub mod project;
 pub mod top;
 pub mod detail;
@@ -678,7 +679,13 @@ async fn project_overview(
     decision_brief_block(&mut brief, "Basis", &brief_basis(&project));
     decision_brief_block(&mut brief, "Per-claim evidence", &brief_evidence(&project));
     decision_brief_block(&mut brief, "Biggest unknown", brief_biggest_unknown());
-    brief.close("div").close("section");
+    brief.close("div")
+        .open("p", &[("class", "compare-link")])
+        .open("a", &[("href", &format!("/compare?projects={}", project.slug))])
+        .text("Compare these fields with another project")
+        .close("a")
+        .close("p")
+        .close("section");
 
     let body = format!(
         r#"{}{}<div id="project-detail" aria-busy="true"></div>
@@ -838,6 +845,7 @@ where
         .route("/projects/{slug}/criteria", get(project::criteria))
         .route("/projects/{slug}/audit", get(project::audit))
         .route("/search", get(top::search))
+        .route("/compare", get(compare::compare))
         .route("/projects/{slug}/requests", get(detail::requests))
         .route("/projects/{slug}/requests/{id}", get(detail::request))
         .route("/projects/{slug}/lists", get(detail::lists))

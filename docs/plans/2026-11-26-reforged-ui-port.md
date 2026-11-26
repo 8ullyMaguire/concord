@@ -392,6 +392,37 @@ Then inject the candidate brief section into a fetched live project page and re-
 1440/390: five blocks, no invented price/audience/alternatives, contrast failures 0 and
 overflow 0.
 
+## Slice 9 — GREEN compare route (slice 2, item 3)
+
+**Status: shipped PENDING; ledger R47.**
+
+Add `crates/web/src/compare.rs`, register `mod compare;` and
+`.route("/compare", get(compare::compare))` in `crates/web/src/lib.rs`, and append
+`.compare-page`-scoped CSS to `style.css`. No JS module and no global tray.
+
+```rust
+const MAX_COMPARE: usize = 4;
+#[derive(Debug, Default, Deserialize)]
+pub struct CompareQuery { #[serde(default)] pub projects: String }
+```
+
+`compare` parses comma-separated slugs, dedupes them with a `HashSet`, truncates to four,
+loads each with `project_by_slug` and refuses unreadable projects through the same
+`readable_for` predicate the overview uses. It renders a URL-driven tray, one fixed-field
+card per project, a constraint callout and a flip condition. Unknown slugs are named in a
+note, never rendered as empty cards.
+
+Verify:
+
+```sh
+python3 -m unittest tests.unit.test_reforged_ui_port.TestCompareRoute -v
+cargo check -p concord-web
+```
+
+Inject the candidate document at `/compare?projects=plausible,logseq` and re-read at
+1440/390: two tray chips, two cards, constraint and flip callouts, contrast 0, overflow 0,
+and no `[data-compare-tray]` after navigating home.
+
 ## Definition of done
 
 - All 7 new tests pass after being RED.

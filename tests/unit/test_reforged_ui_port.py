@@ -13,6 +13,7 @@ CSS = ROOT / "crates" / "web" / "assets" / "css" / "style.css"
 INDEX = ROOT / "crates" / "web" / "assets" / "js" / "index.js"
 LIB = ROOT / "crates" / "web" / "src" / "lib.rs"
 TOP = ROOT / "crates" / "web" / "src" / "top.rs"
+COMPARE = ROOT / "crates" / "web" / "src" / "compare.rs"
 
 
 def overview_source():
@@ -94,6 +95,27 @@ class TestVisualTokens(unittest.TestCase):
         block = css[css.index('@media (max-width: 700px)'):]
         self.assertIn('justify-content: flex-start', block)
 
+
+
+class TestCompareRoute(unittest.TestCase):
+    def test_route_is_registered(self):
+        src = LIB.read_text()
+        self.assertIn('.route("/compare", get(compare::compare))', src)
+        self.assertIn('/compare?projects=', src)
+
+    def test_compare_source_has_fixed_schema_and_honest_unknowns(self):
+        src = COMPARE.read_text()
+        for marker in ('MAX_COMPARE', 'HashSet', 'project_by_slug', 'readable_for',
+                       'data-compare-tray', 'data-compare-constraint',
+                       'data-flip-condition', 'health unmeasured', 'Not stated',
+                       'Pricing, alternatives'):
+            self.assertIn(marker, src)
+
+    def test_tray_is_route_scoped_not_global(self):
+        css = CSS.read_text()
+        self.assertIn('.compare-page [data-compare-tray]', css)
+        for js in (ROOT / "crates" / "web" / "assets" / "js").glob("*.js"):
+            self.assertNotIn('compare-tray', js.read_text())
 
 
 class TestChromePort(unittest.TestCase):

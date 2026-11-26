@@ -114,6 +114,16 @@ must not be ported.
   names the source column in the rendered sentence, so a reader can see which part of the
   decision is measured and which part is a declaration.
 
+## Slice 2 — compare
+
+- **FR-11 — Fixed schema, route-scoped state.** `/compare?projects=a,b` compares at most four
+  readable projects on named fields only (stage, governance, visibility, licence, health,
+  newcomer response, evidence freshness). The selection tray lives on this route and is
+  driven by the URL; no global localStorage or client router is added.
+- **FR-12 — Constraint and flip condition are printed.** The page says pricing, alternatives
+  and audience fit are not measured, and derives a flip condition from the stated fields.
+  Unmeasured health and absent licence stay `unmeasured` / `Not stated`.
+
 ## Rejected alternatives
 
 - **Full React rewrite** — would discard the working Rust backend and 39 reviewed rows to

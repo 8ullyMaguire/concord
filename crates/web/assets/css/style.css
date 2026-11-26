@@ -2694,3 +2694,34 @@ body { background: var(--rf-paper); color: var(--rf-ink); }
   background: transparent; color: var(--rf-accent);
   border: 1px solid var(--rf-rule); border-radius: 0;
 }
+
+/* Compare (slice 2, item 3) ------------------------------------------------ */
+/* Route-scoped on purpose: the skeleton's tray followed the reader to every page. */
+.compare-page .compare-form {
+  display: flex; flex-wrap: wrap; gap: .6rem; align-items: flex-end;
+  margin: 0 0 1rem; padding: .9rem 1rem;
+  border: 1px solid var(--rf-rule); background: var(--rf-paper);
+}
+.compare-page .compare-form label { flex: 1 1 100%; font-family: var(--rf-mono);
+  font-size: .75rem; color: var(--rf-muted); text-transform: uppercase; }
+.compare-page .compare-form input { flex: 1 1 18rem; min-height: 44px; }
+.compare-page [data-compare-tray] { display: flex; flex-wrap: wrap; gap: .5rem;
+  align-items: center; margin: 0 0 1rem; }
+.compare-page [data-compare-tray] h2 { font-family: var(--rf-mono); font-size: .75rem;
+  text-transform: uppercase; color: var(--rf-muted); margin: 0 .25rem 0 0; }
+.compare-page .compare-chip { display: inline-flex; align-items: center; min-height: 44px;
+  padding: .3rem .7rem; border: 1px solid var(--rf-rule); color: var(--rf-accent);
+  text-decoration: none; }
+.compare-page .compare-chip:hover { border-color: var(--rf-accent); }
+.compare-page .compare-callout { margin: 0 0 1rem; padding: .75rem 1rem;
+  border-left: 4px solid var(--rf-accent); color: var(--rf-ink); }
+.compare-page .compare-grid { display: grid; gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); }
+.compare-page .compare-card { padding: 1rem; border: 1px solid var(--rf-rule);
+  background: var(--rf-paper); }
+.compare-page .compare-card h2 { font-family: var(--rf-serif); margin: 0 0 .75rem; }
+.compare-page .compare-card dl { display: grid; gap: .3rem; margin: 0; }
+.compare-page .compare-card dt { font-family: var(--rf-mono); font-size: .72rem;
+  text-transform: uppercase; letter-spacing: .06em; color: var(--rf-muted); }
+.compare-page .compare-card dd { margin: 0 0 .45rem; overflow-wrap: anywhere; }
+.compare-page .compare-link a { color: var(--rf-accent); }
