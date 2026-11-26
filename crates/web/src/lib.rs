@@ -465,18 +465,64 @@ fn stated(has_value: bool) -> &'static str {
     if has_value { "Stated on this page" } else { "Not stated" }
 }
 
-fn brief_what(description: &str) -> String {
-    let trimmed = description.trim();
-    if trimmed.is_empty() {
+fn brief_choose_if(description: &str) -> String {
+    let best = brief_best_for(description);
+    if best == "Not stated" {
+        best
+    } else {
+        format!("Choose this if you need: {best}")
+    }
+}
+
+fn brief_avoid_if(stage: &str, because: &str) -> String {
+    if stage != "dormant" {
         return "Not stated".to_string();
     }
-    let mut what = trimmed.to_string();
-    // This instance stores a description cut off mid-word. Mark a long unpunctuated tail
-    // as truncated instead of repeating it as a complete sentence.
-    if what.len() > 80 && !what.ends_with('.') && !what.ends_with('!') && !what.ends_with('?') {
-        what.push('…');
+    let why = because.trim();
+    if why.is_empty() {
+        "Recorded as dormant; no reason stated on this page.".to_string()
+    } else {
+        format!("Recorded as dormant: {why}")
     }
-    what
+}
+
+fn brief_basis(project: &concord_db::projects::Project) -> String {
+    let licence = project
+        .license
+        .as_deref()
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+        .unwrap_or("Not stated");
+    format!(
+        "Governance: {} · Visibility: {} · Intake: {} · Licence: {} · Stage: {} · Evidence: {}",
+        project.governance_model.trim(), project.visibility.trim(), project.intake_mode.trim(),
+        licence, project.stage, stated(project.updated_at > 0.0)
+    )
+}
+
+fn brief_evidence(project: &concord_db::projects::Project) -> String {
+    let stage_reason = if project.stage_because.trim().is_empty() {
+        "Not stated".to_string()
+    } else {
+        project.stage_because.trim().to_string()
+    };
+    let health = match project.health_score {
+        Some(score) => format!("health {score:.2}"),
+        None => "health unmeasured".to_string(),
+    };
+    let newcomer = match project.newcomer_response_hours {
+        Some(hours) if project.newcomer_sample > 0 => format!(
+            "newcomer response {hours:.1} hours from {} reports",
+            project.newcomer_sample
+        ),
+        Some(hours) => format!("newcomer response {hours:.1} hours, sample not stated"),
+        None => "newcomer response Not stated".to_string(),
+    };
+    format!("Stage — {stage_reason} · {health} · {newcomer}")
+}
+
+fn brief_biggest_unknown() -> &'static str {
+    "Pricing, audience fit beyond the description and alternatives are not on this page. Check those before choosing."
 }
 
 fn brief_best_for(description: &str) -> String {
@@ -626,19 +672,12 @@ async fn project_overview(
         .text("The decision at a glance")
         .close("h2")
         .open("div", &[("class", "decision-grid")]);
-    let best_for = brief_best_for(&project.description);
-    decision_brief_block(&mut brief, "What it is", &brief_what(&project.description));
-    decision_brief_block(&mut brief, "Best for", &best_for);
-    let licence_known = project.license.as_deref().map_or(false, |value| !value.trim().is_empty());
-    let unknowns = format!(
-        "Audience: {} · Licence: {} · Pricing: {} · Alternatives: {} · Evidence freshness: {}",
-        stated(best_for != "Not stated"),
-        stated(licence_known),
-        stated(false),
-        stated(false),
-        stated(project.updated_at > 0.0),
-    );
-    decision_brief_block(&mut brief, "What this page does not know", &unknowns);
+    decision_brief_block(&mut brief, "Choose this if", &brief_choose_if(&project.description));
+    decision_brief_block(&mut brief, "Avoid this if",
+                         &brief_avoid_if(&project.stage, &project.stage_because));
+    decision_brief_block(&mut brief, "Basis", &brief_basis(&project));
+    decision_brief_block(&mut brief, "Per-claim evidence", &brief_evidence(&project));
+    decision_brief_block(&mut brief, "Biggest unknown", brief_biggest_unknown());
     brief.close("div").close("section");
 
     let body = format!(

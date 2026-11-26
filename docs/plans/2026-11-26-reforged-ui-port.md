@@ -302,7 +302,7 @@ After GREEN:
 
 ## Slice 7 — GREEN chrome ownership (slice 2, item 1)
 
-**Status: shipped 8fcdfe7; ledger R45.**
+**Status: shipped f9195b5; ledger R45.**
 
 Measured before code at 1440/390 (snapshot: `slice2-before.json`): header
 `rgba(255,255,255,.95)`, cookie `rgb(248,250,252)`, hero gradient lavender→white→pink,
@@ -356,6 +356,41 @@ First injection exposed a real miss, not a probe artifact: `.flip-section h2` an
 paragraphs stayed white/slate on paper (`1.10:1`, `1.35:1`) because earlier descendant
 rules set explicit colors. The green block therefore also overrides those four selectors;
 unknown contrast is never waved through.
+
+## Slice 8 — GREEN decision brief depth (slice 2, item 2)
+
+**Status: shipped PENDING; ledger R46.**
+
+Replace the three-block brief in `project_overview` with five blocks. Keep the existing
+`data-reforged="decision-brief"` wrapper and `--rf-*` styling; no new route or JS.
+
+Helpers, all pure and testable from source:
+
+```rust
+fn stated(has_value: bool) -> &'static str;          // already exists
+fn brief_what(description: &str) -> String;          // already exists
+fn brief_best_for(description: &str) -> String;      // already exists
+fn brief_choose_if(description: &str) -> String;     // "Choose this if you need: …" / Not stated
+fn brief_avoid_if(stage: &str, because: &str) -> String;
+fn brief_basis(project: &Project) -> String;         // named fields, Not stated where absent
+fn brief_evidence(project: &Project) -> String;      // stage_because, health, newcomer response
+fn brief_biggest_unknown() -> &'static str;          // pricing + alternatives are not on this page
+```
+
+`avoid_if` says a negative only for a recorded `dormant` stage and quotes `stage_because`;
+every other stage renders `Not stated`. Health uses `unmeasured`, never `0.00`.
+Newcomer response includes its sample size; a null value with no sample says `Not stated`.
+
+Verify:
+
+```sh
+python3 -m unittest tests.unit.test_reforged_ui_port.TestDecisionBrief -v
+cargo check -p concord-web
+```
+
+Then inject the candidate brief section into a fetched live project page and re-read at
+1440/390: five blocks, no invented price/audience/alternatives, contrast failures 0 and
+overflow 0.
 
 ## Definition of done
 

@@ -1294,8 +1294,14 @@ No required row remains. Blockers are external only: user-owned credentials/upst
 
 ## 2026-11-26 — slice 2, item 1: paper chrome
 
-- 8fcdfe7 on `page-review`. Scoped additive CSS block after the Reforged layer: paper header/cookie bar/hero, serif hero and section titles, rust gradient text-fill and brand tile, mono eyebrows, transparent rust-ruled icon chips, 44px cookie buttons, and explicit paper ink on the previously dark flip-band descendants.
+- f9195b5 on `page-review`. Scoped additive CSS block after the Reforged layer: paper header/cookie bar/hero, serif hero and section titles, rust gradient text-fill and brand tile, mono eyebrows, transparent rust-ruled icon chips, 44px cookie buttons, and explicit paper ink on the previously dark flip-band descendants.
 - `python3 -m unittest tests.unit.test_reforged_ui_port -v` → RED 2 errors before CSS, then `Ran 9 tests in 0.251s — OK`. No Rust changed; no cargo check; no deploy.
 - Live DOM at 1440/390, candidate CSS injected only: header/cookie/hero `rgb(247,244,236)`, hero/section titles `Source Serif 4`, gradient fill rust, chip transparent/rust/rule, contrast failures 1→0, small targets 15, overflow 0. Before/after JSON: `slice2-before.json`, `slice2-after.json`; screenshots `slice2-before-home-*.png`, `slice2-after-home-*.png` in `/home/alvaro/site-audits/concord-2026-11-26/`.
 - First injection exposed a real descendant-color miss on `.flip-section` (`1.10:1` / `1.35:1`); fixed with explicit overrides rather than waiving the contrast probe.
+
+## 2026-11-26 — slice 2, item 2: decision depth
+
+- PENDING on `page-review`. `project_overview` now renders Choose this if / Avoid this if / Basis / Per-claim evidence / Biggest unknown, derived only from `description`, `stage`, `stage_because`, governance, visibility, intake, licence, health, newcomer response and `updated_at`. `health unmeasured` and `Not stated` are kept; no pricing, audience or alternatives are invented. Dead `brief_what` helper removed.
+- `python3 -m unittest tests.unit.test_reforged_ui_port -v` → RED 2 failures, then `Ran 11 tests in 1.052s — OK`. `cargo check -p concord-web` → `Finished` in 7.42s, 2 pre-existing warnings.
+- Candidate brief injected into the served project page at 1440/390: 5 blocks, no pricing/alternative claims, evidence `Stage — commits, but nothing shipped yet · health 0.42 · newcomer response Not stated`, contrast 0, overflow 0, mainText 875. JSON `slice2-brief.json`; screenshots `slice2-brief-{1440,390}.png`. No deploy.
 

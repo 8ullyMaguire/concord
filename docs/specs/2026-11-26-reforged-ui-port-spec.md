@@ -102,6 +102,18 @@ must not be ported.
   `system-ui`, icon chip `rgb(238,242,255)/rgb(79,70,229)`. The green field-guide target is
   paper/ink/rust with serif headings and mono eyebrows. Unknown contrast is never assumed.
 
+## Slice 2 — decision depth
+
+- **FR-9 — A decision, not three labels.** The project brief grows to `Choose this if`,
+  `Avoid this if`, `Basis`, `Per-claim evidence` and `Biggest unknown`. Every line is derived
+  from a field already on `Project` (`description`, `stage`, `stage_because`, `license`,
+  `governance_model`, `visibility`, `intake_mode`, `health_score`,
+  `newcomer_response_hours`, `newcomer_sample`, `updated_at`); absent or unmeasured fields
+  stay `Not stated` / `unmeasured`. No pricing, audience or alternatives are invented.
+- **FR-10 — Evidence is attributable.** A claim about health, newcomer response or stage
+  names the source column in the rendered sentence, so a reader can see which part of the
+  decision is measured and which part is a declaration.
+
 ## Rejected alternatives
 
 - **Full React rewrite** — would discard the working Rust backend and 39 reviewed rows to

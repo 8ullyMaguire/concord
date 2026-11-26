@@ -40,8 +40,20 @@ class TestDecisionBrief(unittest.TestCase):
         src = overview_source()
         self.assertIn('data-reforged', src)
         self.assertIn('decision-brief-title', src)
-        self.assertIn('What this page does not know', src)
-        self.assertIn('Not stated', src)
+        self.assertIn('Biggest unknown', src)
+        self.assertIn('Not stated', LIB.read_text())
+
+    def test_brief_has_the_five_decision_blocks(self):
+        src = overview_source()
+        for label in ('Choose this if', 'Avoid this if', 'Basis',
+                      'Per-claim evidence', 'Biggest unknown'):
+            self.assertIn(label, src)
+
+    def test_brief_never_invents_pricing_audience_or_alternatives(self):
+        src = LIB.read_text()
+        self.assertIn('brief_biggest_unknown', src)
+        self.assertIn('health unmeasured', src)
+        self.assertNotIn('Pricing: Stated on this page', src)
 
     def test_index_no_longer_injects_the_brief(self):
         src = INDEX.read_text()
