@@ -69,7 +69,7 @@ Inject the candidate brief at 1440/390: 5 blocks, choose/avoid no longer empty f
 
 ## Step 3 — align compare as a table with an add affordance
 
-**Status: shipped PENDING; ledger R53.**
+**Status: shipped 1c466fe; ledger R53.**
 
 In `crates/web/src/compare.rs`:
 
