@@ -129,6 +129,11 @@ must not be ported.
 - **FR-13 — Rows carry rank and evidence.** Each result shows its position in the server's current sort and an `EVIDENCE` line built only from fields on the row: stage, governance, licence and health (or `unmeasured`). `MATCHES` still names only typed terms visibly present in name and description.
 - **FR-14 — Empty states differ.** A typed query with no hits offers fewer words, all projects and Scout; an empty catalogue says no projects are visible yet rather than pretending a search failed.
 
+## Slice 2 — empty states
+
+- **FR-15 — One voice for absence.** A shared `empty` module supplies copy and a link block for no selection, no comparison, no search hits, an empty catalogue and the lists page. Every action is a real link at 44px; none invents a result.
+- **Decision:** the Rust app has no vault route. The shared copy is available for one later, but no vault page is invented in this slice.
+
 ## Rejected alternatives
 
 - **Full React rewrite** — would discard the working Rust backend and 39 reviewed rows to

@@ -1317,3 +1317,9 @@ No required row remains. Blockers are external only: user-owned credentials/upst
 - `python3 -m unittest tests.unit.test_reforged_ui_port -v` → RED 2 failures, then `Ran 16 tests in 2.746s — OK`. `cargo check -p concord-web` → `Finished` in 6.70s, 1 pre-existing warning.
 - Candidate at `/search?q=governance` at 1440/390: ranks 1–7, 7 evidence lines, 1 conservative `MATCHES`, 3 `health unmeasured`, no `best match` claim, contrast 0, overflow 0, mainText 1026. JSON `slice2-search.json`; screenshots `slice2-search-{1440,390}.png`. No deploy.
 
+## 2026-11-26 — slice 2, item 5: empty states
+
+- PENDING on `page-review`. New `crates/web/src/empty.rs` holds one voice for no selection, no comparison, no hits, an empty catalogue and no lists; `compare.rs` and `top.rs` call it. The Rust app has no vault route, so none was invented.
+- `python3 -m unittest tests.unit.test_reforged_ui_port -v` → RED (missing shared module; then 2 stale guards), then `Ran 18 tests in 1.182s — OK`. `cargo check -p concord-web` → `Finished` in 0.26s, 1 pre-existing warning.
+- Live candidate at compare/search/lists at 1440/390: 3/3/2 recovery links, minimum height 44px in all three, contrast 0, overflow 0. JSON `slice2-empty.json`; screenshots `slice2-empty-{compare,search,lists}-{1440,390}.png`. No deploy.
+

@@ -14,6 +14,7 @@ use serde::Deserialize;
 use sqlx::PgPool;
 use std::collections::HashSet;
 
+use crate::empty;
 use crate::html::Html;
 use crate::{date, error_page, nav_user, render, Page};
 
@@ -109,7 +110,8 @@ pub async fn compare(
     body.open("section", &[("class", "compare-tray"), ("data-compare-tray", "")])
         .open("h2", &[]).text("Selection").close("h2");
     if selected.is_empty() {
-        body.open("p", &[("class", "muted")]).text("No projects selected.").close("p");
+        empty::empty_state(&mut body, empty::NO_PROJECTS_SELECTED,
+                            &[("/projects", "Browse all projects")]);
     }
     for slug in &selected {
         let remaining: Vec<&str> = selected
@@ -139,9 +141,8 @@ pub async fn compare(
         .close("p");
 
     if projects.is_empty() {
-        body.open("p", &[("class", "muted")])
-            .text("Select one or more readable projects to see the comparison.")
-            .close("p");
+        empty::empty_state(&mut body, empty::NO_COMPARISON,
+                            &[("/search", "Search projects"), ("/projects", "Browse all projects")]);
     } else {
         body.open("div", &[("class", "compare-grid")]);
         for project in &projects {

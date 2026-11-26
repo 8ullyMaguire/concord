@@ -19,6 +19,7 @@ use axum::{
 use serde::Deserialize;
 use sqlx::PgPool;
 
+use crate::empty;
 use crate::html::Html;
 use crate::{render, Page};
 
@@ -105,33 +106,23 @@ pub async fn search(
         .text("The tag filter narrows the name, description and tag results; leave it blank to search every project.")
         .close("p");
 
-    body.open("p", &[("class", "muted"), ("data-total", &result.total.to_string())])
-        // An empty query is a BROWSE, not an error: the search read has no `WHERE` when the query is empty, so the page lists the
-        // whole visible catalogue and says that is what it is doing. Telling a reader "nothing has been searched for" while
-        // showing 78 projects under it would be a page contradicting itself in two adjacent lines.
-        .text(&match (result.total, request.q.trim().is_empty()) {
-            (0, _) => format!("No project matches {:?}.", request.q),
-            (total, true) => format!("{total} project(s) in the catalogue — every one you may see."),
-            (total, false) => format!("{total} project(s) match."),
-        })
-        .close("p");
-    // Reforged UI port: a zero-result page that only says "no matches" is a dead end. Give
-    // the reader three routes back into the catalogue; none of them invents a result.
+    // Reforged UI port: a zero-result page that only says "no matches" is a dead end.
+    // The shared copy names the difference between a narrow query and an empty catalogue.
     if result.total == 0 && !request.q.trim().is_empty() {
-        body.open("div", &[("class", "empty-state-actions")])
-            .open("a", &[("href", "/search")]).text("Try fewer words").close("a")
-            .open("a", &[("href", "/projects")]).text("Browse all projects").close("a")
-            .open("a", &[("href", "/scout")]).text("Ask Scout").close("a")
-            .close("div");
-    }
-    if result.total == 0 && request.q.trim().is_empty() {
-        body.open("p", &[("class", "muted")])
-            .text("No projects are visible yet. This is an empty catalogue, not a failed search.")
-            .close("p")
-            .open("div", &[("class", "empty-state-actions")])
-            .open("a", &[("href", "/projects")]).text("Browse all projects").close("a")
-            .open("a", &[("href", "/scout")]).text("Ask Scout what to add").close("a")
-            .close("div");
+        empty::empty_state(
+            &mut body,
+            &format!("{} {:?}.", empty::NO_SEARCH_HITS, request.q),
+            &[("/search", "Try fewer words"), ("/projects", "Browse all projects"),
+              ("/scout", "Ask Scout")],
+        );
+    } else {
+        body.open("p", &[("class", "muted"), ("data-total", &result.total.to_string())])
+            .text(&match (result.total, request.q.trim().is_empty()) {
+                (0, _) => empty::EMPTY_CATALOGUE.to_string(),
+                (total, true) => format!("{total} project(s) in the catalogue — every one you may see."),
+                (total, false) => format!("{total} project(s) match."),
+            })
+            .close("p");
     }
     if !request.tag.trim().is_empty() || !request.model.trim().is_empty() {
         body.open("p", &[("class", "muted")])
@@ -217,6 +208,8 @@ pub async fn lists(headers: HeaderMap) -> Response {
         .open("a", &[("href", "/projects"), ("class", "btn btn-secondary")]).text("Browse projects").close("a")
         .close("div")
         .close("div");
+    empty::empty_state(&mut body, empty::NO_LISTS,
+                       &[("/projects", "Browse all projects"), ("/scout", "Ask Scout")]);
     render(&headers, Page {
         title: "Lists",
         path: "/lists",

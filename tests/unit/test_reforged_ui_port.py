@@ -14,6 +14,7 @@ INDEX = ROOT / "crates" / "web" / "assets" / "js" / "index.js"
 LIB = ROOT / "crates" / "web" / "src" / "lib.rs"
 TOP = ROOT / "crates" / "web" / "src" / "top.rs"
 COMPARE = ROOT / "crates" / "web" / "src" / "compare.rs"
+EMPTY = ROOT / "crates" / "web" / "src" / "empty.rs"
 
 
 def overview_source():
@@ -65,7 +66,8 @@ class TestDecisionBrief(unittest.TestCase):
 class TestSearchRecovery(unittest.TestCase):
     def test_zero_result_state_has_recovery_actions(self):
         src = search_source()
-        self.assertIn('empty-state-actions', src)
+        self.assertIn('empty::empty_state', src)
+        self.assertIn('empty-state-actions', EMPTY.read_text())
         self.assertIn('Try fewer words', src)
         self.assertIn('Browse all projects', src)
         self.assertIn('Ask Scout', src)
@@ -97,6 +99,19 @@ class TestVisualTokens(unittest.TestCase):
 
 
 
+class TestEmptyCopy(unittest.TestCase):
+    def test_shared_empty_module_is_wired(self):
+        src = EMPTY.read_text()
+        for marker in ('NO_PROJECTS_SELECTED', 'NO_SEARCH_HITS', 'NO_LISTS',
+                       'empty_state', 'empty-state-actions'):
+            self.assertIn(marker, src)
+        for path in (COMPARE, TOP):
+            self.assertIn('crate::empty', path.read_text())
+
+    def test_no_vault_route_is_invented(self):
+        self.assertNotIn('/vault', LIB.read_text())
+
+
 class TestSearchAnatomy(unittest.TestCase):
     def test_rows_carry_rank_and_evidence(self):
         src = search_source()
@@ -105,8 +120,8 @@ class TestSearchAnatomy(unittest.TestCase):
 
     def test_empty_catalogue_is_not_a_failed_search(self):
         src = search_source()
-        self.assertIn('No projects are visible yet', src)
-        self.assertIn('empty-state-actions', src)
+        self.assertIn('EMPTY_CATALOGUE', src)
+        self.assertIn('empty-state-actions', EMPTY.read_text())
 
 
 class TestCompareRoute(unittest.TestCase):

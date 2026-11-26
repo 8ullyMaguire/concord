@@ -14,6 +14,7 @@
 //!   the API does not return is a lie, and the only way to keep them equal is for both to call one function.
 
 pub mod html;
+pub mod empty;
 pub mod compare;
 pub mod project;
 pub mod top;

@@ -438,6 +438,21 @@ cargo check -p concord-web
 
 Then inject the candidate rows into the live `/search?q=concord` DOM at 1440/390: ranks 1..n, evidence lines, no `best match` claim, contrast 0 and overflow 0.
 
+## Slice 11 — GREEN reusable empty states (slice 2, item 5)
+
+**Status: shipped PENDING; ledger R49.**
+
+Add `crates/web/src/empty.rs` with `empty_state(out, message, actions)` and named copy constants. Call it from `compare.rs`, `top.rs::search` and `top.rs::lists`. Do not add a `/vault` route: none exists in the Rust app, and inventing one would be a new product surface, not a copy port.
+
+Verify:
+
+```sh
+python3 -m unittest tests.unit.test_reforged_ui_port.TestEmptyCopy -v
+cargo check -p concord-web
+```
+
+Then inject candidate empty blocks into the live compare/search/lists DOM at 1440/390: copy present, link targets 44px+, contrast 0, overflow 0.
+
 ## Definition of done
 
 - All 7 new tests pass after being RED.
