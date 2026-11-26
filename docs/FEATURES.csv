@@ -1,0 +1,28 @@
+id,area,feature,status,source,updated
+CN-CAPA-01,capability,"identity = ""local""",declared,estate.toml:[site.capabilities],2026-11-26
+CN-CAPA-02,capability,"inbox = ""off""",declared,estate.toml:[site.capabilities],2026-11-26
+CN-CAPA-03,capability,"search = ""local""",declared,estate.toml:[site.capabilities],2026-11-26
+CN-CAPA-04,capability,"taste = ""off""",declared,estate.toml:[site.capabilities],2026-11-26
+CN-CAPA-05,capability,"recs = ""off""",declared,estate.toml:[site.capabilities],2026-11-26
+CN-CAPA-06,capability,"loops = ""off""",declared,estate.toml:[site.capabilities],2026-11-26
+CN-CAPA-07,capability,"media = ""off""",declared,estate.toml:[site.capabilities],2026-11-26
+CN-CAPA-08,capability,"comments = ""off""",declared,estate.toml:[site.capabilities],2026-11-26
+CN-CAPA-09,capability,"preservation = ""off""",declared,estate.toml:[site.capabilities],2026-11-26
+CN-CAPA-10,capability,federation = [],off,estate.toml:[site.capabilities],2026-11-26
+CN-CAPA-11,capability,feeds = true,declared,estate.toml:[site.capabilities],2026-11-26
+CN-CAPA-12,capability,"export = ""off""",declared,estate.toml:[site.capabilities],2026-11-26
+CN-ROUT-13,route,"""/api/v1/capabilities""",declared,estate.toml:[site.routes],2026-11-26
+CN-ROUT-14,route,"""/api/v1/auth/login""",declared,estate.toml:[site.routes],2026-11-26
+CN-ROUT-15,route,"""/api/v1/search""",declared,estate.toml:[site.routes],2026-11-26
+CN-ROUT-16,route,"""/feed.xml""",declared,estate.toml:[site.routes],2026-11-26
+CN-MODU-17,module,crates/embed,observed,Cargo.toml,2026-11-26
+CN-MODU-18,module,crates/domain,observed,Cargo.toml,2026-11-26
+CN-MODU-19,module,crates/ranking,observed,Cargo.toml,2026-11-26
+CN-MODU-20,module,crates/governance,observed,Cargo.toml,2026-11-26
+CN-MODU-21,module,crates/finder,observed,Cargo.toml,2026-11-26
+CN-MODU-22,module,crates/scout,observed,Cargo.toml,2026-11-26
+CN-MODU-23,module,crates/db,observed,Cargo.toml,2026-11-26
+CN-MODU-24,module,crates/app,observed,Cargo.toml,2026-11-26
+CN-MODU-25,module,crates/web,observed,Cargo.toml,2026-11-26
+CN-MODU-26,module,crates/parity,observed,Cargo.toml,2026-11-26
+CN-MODU-27,module,crates/cli,observed,Cargo.toml,2026-11-26
