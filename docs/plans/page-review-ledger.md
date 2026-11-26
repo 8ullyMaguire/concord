@@ -58,22 +58,23 @@ Opened 2026-11-25. Scope: every page of the live site, including signed-in surfa
 | 34 | `/this-route-does-not-exist` — Deliberate 404 | 49c028f | `python3 -m unittest tests.unit.test_page_review_not_found -v` → RED before, GREEN after; candidate DOM: links 1→2 at 44px, main 61→68 chars, overflow 0; `curl` HTTP 404 unchanged |
 | 35 | `/login` + `/register` — unscheduled auth-error fix | db1e838 | `python3 -m unittest tests.unit.test_page_review_auth_error -v` → RED before, GREEN after; candidate DOM: `#auth-error` absent→present, refused sign-in message 0→44px at 1440/390, 401 and overflow 0 unchanged |
 | 36 | `/ (signed in)` — Home with a session | f2f8472 | `python3 -m unittest tests.unit.test_page_review_signed_in_nav -v` → RED before, GREEN after; candidate DOM: account 61→44px, Sign out 50→44 / 31→44px, header 70→53px at 1440, overflow 0 |
+| 37 | `/notifications (signed in)` — Notifications with a session | d91decd (docs only; row 4 fix `6c550cb` not deployed) | `python3 -m unittest tests.unit.test_page_review_notifications -v` → `Ran 4 tests in 0.264s — OK` proves source; live DOM with signed-in nav: main 61 chars, 0 h1, bare Sign in 22px, overflow 0 — deploy gap |
 
-*(3 pages open)*
+*(2 pages open)*
 
 
 ## Open pages
 
 | # | page | gate | status |
 |---:|---|---|---|
-| 1 | `/notifications (signed in)` — Notifications with a session | screenshot at desktop and phone width + live DOM read + verdict | OPEN |
-| 2 | `/projects/concord/settings (signed in)` — Project settings with a session | screenshot at desktop and phone width + live DOM read + verdict | OPEN |
-| 3 | `/projects/concord/board (signed in)` — Board with a session | screenshot at desktop and phone width + live DOM read + verdict | OPEN |
+| 1 | `/projects/concord/settings (signed in)` — Project settings with a session | screenshot at desktop and phone width + live DOM read + verdict | OPEN |
+| 2 | `/projects/concord/board (signed in)` — Board with a session | screenshot at desktop and phone width + live DOM read + verdict | OPEN |
 
 ## Blocked
 
 | # | page | blocked on | exact unblock |
 |---:|---|---|---|
 | — | `/projects/concord/milestones/1` data fix | live build `065e0a9` has no GET `/api/v1/projects/{slug}/milestones/{id}` (`curl` → 404 `No such API route.`); repo source registers `get_milestone` | Deploy owner: ship a concord build containing `api::milestones::get_milestone`, or add an equivalent slug-based GET route on live; then re-review. This branch cannot deploy. |
+| — | `/notifications (signed in)` live body | source fix from row 4 (`6c550cb`) renders h1 and 298-char private-inbox state; live build `065e0a9` still serves 61-char anonymous gate with a 22px link | Deploy owner: ship a build containing `6c550cb` (or current `misc.rs::notifications()`), then re-review. No new code needed on this branch. |
 
-*(1 fix blocked — 3 pages open)*
+*(2 blocked — 2 pages open)*

@@ -58,4 +58,4 @@ fixed. The live DOM above is the measured evidence of the gap.
 Build/deploy deliberately not run: no code changed here, and the live site
 still serves `065e0a9`. Compile on thinkcentre before any deploy.
 
-Commit: see Done row 37 in `docs/plans/page-review-ledger.md`.
+Commit: d91decd (Done row 37 in `docs/plans/page-review-ledger.md`).
