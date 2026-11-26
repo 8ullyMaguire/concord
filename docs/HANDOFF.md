@@ -1323,3 +1323,9 @@ No required row remains. Blockers are external only: user-owned credentials/upst
 - `python3 -m unittest tests.unit.test_reforged_ui_port -v` → RED (missing shared module; then 2 stale guards), then `Ran 18 tests in 1.182s — OK`. `cargo check -p concord-web` → `Finished` in 0.26s, 1 pre-existing warning.
 - Live candidate at compare/search/lists at 1440/390: 3/3/2 recovery links, minimum height 44px in all three, contrast 0, overflow 0. JSON `slice2-empty.json`; screenshots `slice2-empty-{compare,search,lists}-{1440,390}.png`. No deploy.
 
+## 2026-11-26 — deploy and re-score
+
+- 76d81f5 on `page-review`. The user explicitly authorized completing the deploy remainder. `ssh thinkcentre 'cd /personal/documents/code/rust/concord && make deploy'` exited 0 in 7m 26s; live version `concord-rs 0.0.0+5e3ef21+vendor`.
+- Probe canary found at 1.10:1 and removed. Live sweep at 1440/390 found contrast 0 and overflow 0 on home, project, search, compare and lists; project has 1 brief / 5 blocks; search has ranks 1–7, 7 evidence lines and 3 unmeasured; compare has 2 tray chips / 2 cards; lists has 2 recovery links at 44px.
+- Score after deploy: live **5.8/10**, skeleton **7.3/10**. Visual 6.2, comprehension 6.0, decision support 5.0, interaction 5.5, responsive 5.3, robustness 7.0. Screenshots `shipped-*.png`; JSON `slice2-shipped.json`.
+

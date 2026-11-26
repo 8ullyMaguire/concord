@@ -24,7 +24,7 @@ A second comparison on the same day (`/home/alvaro/site-audits/concord-2026-11-2
 
 **Decision: continue.** The skeleton wins on decision support, but its own contrast, header, duplicated-copy and state-leak defects are real. Port the patterns, not the artifact.
 
-**Status: items 1–5 shipped (f9195b5, R46–R49); slice 2 complete.**
+**Status: items 1–5 shipped (f9195b5, R46–R49) and deployed as `5e3ef21`; slice 2 complete. R50 records the served re-score.**
 
 | order | item | why the measurement forces it |
 |---:|---|---|
