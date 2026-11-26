@@ -51,27 +51,27 @@ Opened 2026-11-25. Scope: every page of the live site, including signed-in surfa
 | 27 | `/projects/concord/lists` — Lists | ee0d555 | `python3 -m unittest tests.unit.test_page_review_lists_index -v` → RED before, GREEN after; candidate DOM: h1 0→1, card links 25→44px, 2 cards and 0 overflow unchanged |
 | 28 | `/projects/concord/lists/2` — List detail | 538213f | `python3 -m unittest tests.unit.test_page_review_list_detail -v` → RED before, GREEN after; candidate DOM: static rows 1→0, JS rows 25 unchanged, main text 35,224→9,107 chars, doc 36,350→10,826px at 390, overflow 0 |
 | 29 | `/projects/concord/features/5755` — Feature detail | c9002f8 | `python3 -m unittest tests.unit.test_page_review_feature_consent -v` → RED before, GREEN after; candidate DOM: duplicate consent bar 46/71px→gone, nav y 100→54 / 188→116, overflow 0 |
+| 30 | `/projects/concord/complaints/2380` — Complaint detail | b0ef0fb | `python3 -m unittest tests.unit.test_page_review_complaint -v` → RED before, GREEN after; candidate DOM: unwrapped feature links 26→44px, 10 links and labelled meter unchanged, overflow 0 |
 
-*(9 pages open)*
+*(8 pages open)*
 
 
 ## Open pages
 
 | # | page | gate | status |
 |---:|---|---|---|
-| 1 | `/projects/concord/complaints/2380` — Complaint detail | screenshot at desktop and phone width + live DOM read + verdict | OPEN |
-| 2 | `/projects/concord/milestones/1` — Milestone detail (no instance) | screenshot at desktop and phone width + live DOM read + verdict | OPEN |
-| 3 | `/projects/concord/audit` — Audit log | screenshot at desktop and phone width + live DOM read + verdict | OPEN |
-| 4 | `/projects/concord/settings` — Settings | screenshot at desktop and phone width + live DOM read + verdict | OPEN |
-| 5 | `/this-route-does-not-exist` — Deliberate 404 | screenshot at desktop and phone width + live DOM read + verdict | OPEN |
-| 6 | `/ (signed in)` — Home with a session | screenshot at desktop and phone width + live DOM read + verdict | OPEN |
-| 7 | `/notifications (signed in)` — Notifications with a session | screenshot at desktop and phone width + live DOM read + verdict | OPEN |
-| 8 | `/projects/concord/settings (signed in)` — Project settings with a session | screenshot at desktop and phone width + live DOM read + verdict | OPEN |
-| 9 | `/projects/concord/board (signed in)` — Board with a session | screenshot at desktop and phone width + live DOM read + verdict | OPEN |
+| 1 | `/projects/concord/milestones/1` — Milestone detail (no instance) | screenshot at desktop and phone width + live DOM read + verdict | OPEN |
+| 2 | `/projects/concord/audit` — Audit log | screenshot at desktop and phone width + live DOM read + verdict | OPEN |
+| 3 | `/projects/concord/settings` — Settings | screenshot at desktop and phone width + live DOM read + verdict | OPEN |
+| 4 | `/this-route-does-not-exist` — Deliberate 404 | screenshot at desktop and phone width + live DOM read + verdict | OPEN |
+| 5 | `/ (signed in)` — Home with a session | screenshot at desktop and phone width + live DOM read + verdict | OPEN |
+| 6 | `/notifications (signed in)` — Notifications with a session | screenshot at desktop and phone width + live DOM read + verdict | OPEN |
+| 7 | `/projects/concord/settings (signed in)` — Project settings with a session | screenshot at desktop and phone width + live DOM read + verdict | OPEN |
+| 8 | `/projects/concord/board (signed in)` — Board with a session | screenshot at desktop and phone width + live DOM read + verdict | OPEN |
 
 ## Blocked
 
 | # | page | blocked on | exact unblock |
 |---:|---|---|---|
 
-*(none — 9 pages open)*
+*(none — 8 pages open)*
