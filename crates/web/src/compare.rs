@@ -151,10 +151,10 @@ pub async fn compare(
                 .text(&project.name)
                 .close("h2")
                 .open("dl", &[]);
-            field(&mut body, "Stage", &value_or_not_stated(&project.stage));
-            field(&mut body, "Governance", &value_or_not_stated(&project.governance_model));
-            field(&mut body, "Visibility", &value_or_not_stated(&project.visibility));
-            field(&mut body, "Intake", &value_or_not_stated(&project.intake_mode));
+            field(&mut body, "Stage", &crate::humanize_enum(&project.stage));
+            field(&mut body, "Governance", &crate::humanize_enum(&project.governance_model));
+            field(&mut body, "Visibility", &crate::humanize_enum(&project.visibility));
+            field(&mut body, "Intake", &crate::humanize_enum(&project.intake_mode));
             field(&mut body, "Licence", &project.license.as_deref().map(value_or_not_stated)
                 .unwrap_or_else(|| "Not stated".to_string()));
             field(&mut body, "Health", &match project.health_score {

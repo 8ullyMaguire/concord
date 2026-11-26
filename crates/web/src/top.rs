@@ -47,8 +47,8 @@ fn search_evidence(hit: &concord_db::search::ProjectHit) -> String {
     };
     format!(
         "stage {} · governance {} · licence {} · {}",
-        if project.stage.trim().is_empty() { "not stated" } else { project.stage.trim() },
-        if project.governance_model.trim().is_empty() { "not stated" } else { project.governance_model.trim() },
+        if project.stage.trim().is_empty() { "not stated".to_string() } else { crate::humanize_enum(&project.stage) },
+        if project.governance_model.trim().is_empty() { "not stated".to_string() } else { crate::humanize_enum(&project.governance_model) },
         licence, health
     )
 }

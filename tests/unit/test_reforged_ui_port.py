@@ -99,6 +99,20 @@ class TestVisualTokens(unittest.TestCase):
 
 
 
+class TestScoreParityCopy(unittest.TestCase):
+    def test_derived_copy_helpers_are_wired(self):
+        lib = LIB.read_text()
+        for marker in ('humanize_enum', 'marked_excerpt', 'From the stated stage',
+                       'this page has neither'):
+            self.assertIn(marker, lib)
+        for path in (TOP, COMPARE):
+            self.assertIn('humanize_enum', path.read_text())
+
+    def test_no_invented_fields(self):
+        self.assertNotIn('Pricing: Stated on this page', LIB.read_text())
+        self.assertNotIn('Alternatives: Stated on this page', LIB.read_text())
+
+
 class TestScoreParityVisual(unittest.TestCase):
     def test_visual_cleanup_block_is_additive_and_warm(self):
         css = CSS.read_text()

@@ -1335,3 +1335,9 @@ No required row remains. Blockers are external only: user-owned credentials/upst
 - `python3 -m unittest tests.unit.test_reforged_ui_port.TestScoreParityVisual -v` → RED `substring not found`, then `Ran 1 test in 0.005s — OK`. No Rust change.
 - Live candidate at 1440/390: contrast 0, overflow 0. A settled cascade re-read showed nav `rgb(23,21,15)`, card and secondary `rgb(247,244,236)`, link hint `rgb(156,59,37)`. The first automated read caught the injected sheet mid-cascade; the settled re-read is the recorded result. JSON `parity-visual.json`; screenshots `parity-visual-{1440,390}.png`.
 
+## 2026-11-26 — slice 3 step 2: derived decision copy
+
+- PENDING on `page-review`. `humanize_enum`, `marked_excerpt`, stage-derived choose/avoid and derived missing-field avoid copy added in Rust; search and compare share the humanizer.
+- `python3 -m unittest tests.unit.test_reforged_ui_port` → `Ran 21 tests in 68.007s — OK`; `cargo check -p concord-web` → `Finished` in 51.70s with 1 pre-existing warning.
+- Live candidate at 1440/390: 5 brief blocks, choose from the stated stage reason, avoid from missing licence/newcomer fields, no `complaint_first` in the brief, `…` on the truncated subtitle, contrast 0, overflow 0. JSON `parity-copy.json`; screenshots `parity-copy-{1440,390}.png`.
+
