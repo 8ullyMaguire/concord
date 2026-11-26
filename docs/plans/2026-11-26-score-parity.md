@@ -6,6 +6,8 @@ Spec: `docs/specs/2026-11-26-score-parity-spec.md`
 
 ## Step 1 — finish the visual migration (CSS only)
 
+**Status: shipped PENDING; ledger R51.**
+
 Append a `/* Score parity visual cleanup */` block at the end of `crates/web/assets/css/style.css`:
 
 ```css

@@ -2737,3 +2737,20 @@ body { background: var(--rf-paper); color: var(--rf-ink); }
   font-family: var(--rf-mono); font-size: .72rem; color: var(--rf-muted);
   margin-top: .35rem; overflow-wrap: anywhere;
 }
+
+/* Score parity visual cleanup -------------------------------------------- */
+/* Last legacy tokens on the shared chrome: cool nav links, white cards,
+   blue eyebrows and the pale secondary button. Additive, like the first port. */
+.site-nav a { color: var(--rf-ink); }
+.site-nav a:hover { background: var(--rf-paper); color: var(--rf-accent); }
+.site-nav a.active { color: var(--rf-accent); border-bottom-color: var(--rf-accent); }
+.page-eyebrow { color: var(--rf-accent); }
+.card { background: var(--rf-paper); border-color: var(--rf-rule); color: var(--rf-ink); }
+.card-text { color: var(--rf-muted); }
+.btn-secondary, .cookie-notice .btn-secondary {
+  background: var(--rf-paper); border-color: var(--rf-rule); color: var(--rf-ink);
+}
+.badge { background: var(--rf-paper); color: var(--rf-ink); border-color: var(--rf-rule); }
+.health-pill { background: var(--rf-paper); color: var(--rf-accent); }
+.health-unmeasured { color: var(--rf-muted); }
+.card-link-hint { color: var(--rf-accent); }

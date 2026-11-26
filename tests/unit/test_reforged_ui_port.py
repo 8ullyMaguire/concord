@@ -99,6 +99,18 @@ class TestVisualTokens(unittest.TestCase):
 
 
 
+class TestScoreParityVisual(unittest.TestCase):
+    def test_visual_cleanup_block_is_additive_and_warm(self):
+        css = CSS.read_text()
+        tail = css[css.index('/* Score parity visual cleanup'):]
+        for marker in ('.site-nav a { color: var(--rf-ink); }',
+                       '.page-eyebrow { color: var(--rf-accent); }',
+                       '.card { background: var(--rf-paper)',
+                       '.btn-secondary', '.card-link-hint', 'var(--rf-rule)'):
+            self.assertIn(marker, tail)
+        self.assertNotIn('background: #fff', tail)
+
+
 class TestEmptyCopy(unittest.TestCase):
     def test_shared_empty_module_is_wired(self):
         src = EMPTY.read_text()
