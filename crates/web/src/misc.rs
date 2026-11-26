@@ -423,6 +423,8 @@ pub async fn login(Query(request): Query<LoginQuery>, headers: HeaderMap) -> Res
         .void("input", &[("class", "auth-input"), ("type", "password"), ("id", "login-password"), ("name", "password"),
                          ("autocomplete", "current-password")])
         .open("button", &[("class", "btn btn-primary auth-submit"), ("type", "submit")]).text("Sign in").close("button")
+        // auth.js writes its one message here; without this node a refused login looks like a dead button.
+        .open("p", &[("id", "auth-error"), ("class", "auth-error"), ("role", "alert"), ("hidden", "hidden")]).close("p")
         .close("form")
         // The single message is the point: "no such user" and "wrong password" answer identically, so the form cannot be used to
         // discover which usernames exist. The page says so out loud rather than leaving a reader to wonder why the error is vague.
@@ -459,6 +461,7 @@ pub async fn register(headers: HeaderMap) -> Response {
         .void("input", &[("class", "auth-input"), ("type", "password"), ("id", "reg-password"), ("name", "password"),
                          ("autocomplete", "new-password")])
         .open("button", &[("class", "btn btn-primary auth-submit"), ("type", "submit")]).text("Create account").close("button")
+        .open("p", &[("id", "auth-error"), ("class", "auth-error"), ("role", "alert"), ("hidden", "hidden")]).close("p")
         .close("form")
         // Registering in place is a promise the store keeps: a guest who registers KEEPS their identity, so their votes and filings are
         // not orphaned. A reader who does not know that will assume registering starts them over.
