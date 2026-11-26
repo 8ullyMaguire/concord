@@ -1367,6 +1367,6 @@ No required row remains. Blockers are external only: user-owned credentials/upst
 
 ## 2026-11-26 — mobile compare overflow
 
-- PENDING on `page-review`. A 700px media query reduces compare-table font/padding and lets the row-label cell wrap; the deployed `77ccfe2` build measured +32px horizontal overflow at 390 on `/compare`, from the table.
+- 0a8e198 on `page-review`. A 700px media query reduces compare-table font/padding and lets the row-label cell wrap; the deployed `77ccfe2` build measured +32px horizontal overflow at 390 on `/compare`, from the table.
 - `python3 -m unittest tests.unit.test_reforged_ui_port.TestScoreParityRefinement -v` → `Ran 1 test in 0.356s — OK`; gates `all checks passed` twice.
 
