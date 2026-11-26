@@ -26,6 +26,11 @@ class TestMilestoneRecovery(unittest.TestCase):
         css = CSS.read_text()
         self.assertRegex(css, r"#milestone \.empty-state a\s*\{[^}]*min-height:\s*44px")
 
+    def test_generic_nginx_404_is_named_as_a_missing_milestone(self):
+        js = JS.read_text()
+        self.assertIn("No such milestone on this project", js)
+        self.assertIn("No such API route.", js)
+
     def test_mount_and_ids_remain(self):
         js = JS.read_text()
         self.assertIn("getElementById('milestone')", js)

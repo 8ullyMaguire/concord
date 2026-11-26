@@ -2388,6 +2388,8 @@ a.curation-target:hover { text-decoration: underline; }
 .board-filter { display: flex; gap: 0.5rem; align-items: center; margin: 0 0 1rem; }
 .board-filter select { padding: 0.35rem 0.5rem; border: 1px solid var(--slate-200);
   border-radius: 0.35rem; font: inherit; font-size: 0.9rem; }
+/* Page review: the board's Show all button measured 28px beside 44px filters. */
+#board-show-all { min-height: 44px; }
 
 /* The inbox (docs/specs/notification-spec.md §4.4). */
 .nav-count {

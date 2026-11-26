@@ -320,7 +320,13 @@
         });
       });
     }).catch(function (e) {
-      box.replaceChildren(errorWithRoadmap(slug, 'Could not load this milestone', e.message));
+      // The public gateway rewrites every app 404 to this one generic sentence. On a
+      // milestone URL it means the milestone is absent, not that the route is missing:
+      // name the actual absence rather than teaching the reader an nginx internals lesson.
+      var message = e && e.message === 'No such API route.'
+        ? 'No such milestone on this project. The project has no milestones yet.'
+        : e.message;
+      box.replaceChildren(errorWithRoadmap(slug, 'Could not load this milestone', message));
       box.setAttribute('aria-busy', 'false');
     });
   }

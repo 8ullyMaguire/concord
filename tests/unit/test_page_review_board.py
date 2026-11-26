@@ -28,6 +28,10 @@ class TestBoardControls(unittest.TestCase):
         css = CSS.read_text()
         self.assertRegex(css, r'#kanban-board select\[id\^="mv-"\]\s*\{[^}]*min-height:\s*44px')
 
+    def test_show_all_button_has_a_44px_target(self):
+        css = CSS.read_text()
+        self.assertRegex(css, r"#board-show-all\s*\{[^}]*min-height:\s*44px")
+
     def test_board_hooks_remain(self):
         src = board_source()
         self.assertIn("kanban-board", src)
