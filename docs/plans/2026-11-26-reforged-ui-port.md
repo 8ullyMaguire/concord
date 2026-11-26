@@ -359,7 +359,7 @@ unknown contrast is never waved through.
 
 ## Slice 8 — GREEN decision brief depth (slice 2, item 2)
 
-**Status: shipped PENDING; ledger R46.**
+**Status: shipped be06a1d; ledger R46.**
 
 Replace the three-block brief in `project_overview` with five blocks. Keep the existing
 `data-reforged="decision-brief"` wrapper and `--rf-*` styling; no new route or JS.

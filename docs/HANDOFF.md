@@ -1301,7 +1301,7 @@ No required row remains. Blockers are external only: user-owned credentials/upst
 
 ## 2026-11-26 — slice 2, item 2: decision depth
 
-- PENDING on `page-review`. `project_overview` now renders Choose this if / Avoid this if / Basis / Per-claim evidence / Biggest unknown, derived only from `description`, `stage`, `stage_because`, governance, visibility, intake, licence, health, newcomer response and `updated_at`. `health unmeasured` and `Not stated` are kept; no pricing, audience or alternatives are invented. Dead `brief_what` helper removed.
+- be06a1d on `page-review`. `project_overview` now renders Choose this if / Avoid this if / Basis / Per-claim evidence / Biggest unknown, derived only from `description`, `stage`, `stage_because`, governance, visibility, intake, licence, health, newcomer response and `updated_at`. `health unmeasured` and `Not stated` are kept; no pricing, audience or alternatives are invented. Dead `brief_what` helper removed.
 - `python3 -m unittest tests.unit.test_reforged_ui_port -v` → RED 2 failures, then `Ran 11 tests in 1.052s — OK`. `cargo check -p concord-web` → `Finished` in 7.42s, 2 pre-existing warnings.
 - Candidate brief injected into the served project page at 1440/390: 5 blocks, no pricing/alternative claims, evidence `Stage — commits, but nothing shipped yet · health 0.42 · newcomer response Not stated`, contrast 0, overflow 0, mainText 875. JSON `slice2-brief.json`; screenshots `slice2-brief-{1440,390}.png`. No deploy.
 
