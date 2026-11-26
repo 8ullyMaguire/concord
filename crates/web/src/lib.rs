@@ -664,9 +664,13 @@ pub(crate) async fn nav_user(pool: &sqlx::PgPool, headers: &HeaderMap) -> Option
 
 pub fn not_found(headers: &HeaderMap) -> Response {
     let mut body = Html::new();
-    body.open("h1", &[]).text("Not found").close("h1")
+    body.open("div", &[("class", "notfound")])
+        .open("h1", &[]).text("Not found").close("h1")
         .open("p", &[]).text("There is no project at this address.").close("p")
-        .open("p", &[]).open("a", &[("href", "/projects")]).text("All projects").close("a").close("p");
+        .open("div", &[("class", "notfound-links")])
+        .open("a", &[("href", "/projects"), ("class", "btn btn-secondary")]).text("All projects").close("a")
+        .open("a", &[("href", "/search"), ("class", "btn btn-primary")]).text("Search").close("a")
+        .close("div").close("div");
     let mut response = render(headers, Page {
         title: "Not found",
         path: "/404",

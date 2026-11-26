@@ -969,6 +969,8 @@ a.card { display: block; color: inherit; }
   justify-content: center;
   margin-top: 1.25rem;
 }
+/* Page review row 34: the in-body 404 link measured 22px. */
+.notfound-links .btn { min-height: 44px; }
 
 .rank-keys {
   font-size: 0.8rem;
