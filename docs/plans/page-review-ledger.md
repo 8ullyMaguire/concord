@@ -56,6 +56,7 @@ Opened 2026-11-25. Scope: every page of the live site, including signed-in surfa
 | 32 | `/projects/concord/audit` — Audit log | ac5bca3 | `python3 -m unittest tests.unit.test_page_review_audit -v` → RED before, GREEN after; candidate DOM: selects 19→44px, search 21→44px, Apply 32→44px, 50 rows and overflow 0 unchanged |
 | 33 | `/projects/concord/settings` — Settings | efed185 | `python3 -m unittest tests.unit.test_page_review_settings -v` → RED before, GREEN after; candidate DOM: fields 39/41→44px, buttons 32/34→44px, Save y 957→946 / 804→803px, overflow 0 |
 | 34 | `/this-route-does-not-exist` — Deliberate 404 | 49c028f | `python3 -m unittest tests.unit.test_page_review_not_found -v` → RED before, GREEN after; candidate DOM: links 1→2 at 44px, main 61→68 chars, overflow 0; `curl` HTTP 404 unchanged |
+| 35 | `/login` + `/register` — unscheduled auth-error fix | db1e838 | `python3 -m unittest tests.unit.test_page_review_auth_error -v` → RED before, GREEN after; candidate DOM: `#auth-error` absent→present, refused sign-in message 0→44px at 1440/390, 401 and overflow 0 unchanged |
 
 *(4 pages open)*
 

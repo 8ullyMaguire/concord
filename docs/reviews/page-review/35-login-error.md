@@ -60,4 +60,4 @@ project (glibc mismatch); live site still serves `065e0a9`. Compile on
 thinkcentre before any deploy; the injected candidate above is the measured
 proof, not a live deployment.
 
-Commit: see the extra Done row in `docs/plans/page-review-ledger.md`.
+Commit: db1e838 (extra Done row in `docs/plans/page-review-ledger.md`).
