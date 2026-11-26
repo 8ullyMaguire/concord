@@ -57,24 +57,23 @@ Opened 2026-11-25. Scope: every page of the live site, including signed-in surfa
 | 33 | `/projects/concord/settings` — Settings | efed185 | `python3 -m unittest tests.unit.test_page_review_settings -v` → RED before, GREEN after; candidate DOM: fields 39/41→44px, buttons 32/34→44px, Save y 957→946 / 804→803px, overflow 0 |
 | 34 | `/this-route-does-not-exist` — Deliberate 404 | 49c028f | `python3 -m unittest tests.unit.test_page_review_not_found -v` → RED before, GREEN after; candidate DOM: links 1→2 at 44px, main 61→68 chars, overflow 0; `curl` HTTP 404 unchanged |
 | 35 | `/login` + `/register` — unscheduled auth-error fix | db1e838 | `python3 -m unittest tests.unit.test_page_review_auth_error -v` → RED before, GREEN after; candidate DOM: `#auth-error` absent→present, refused sign-in message 0→44px at 1440/390, 401 and overflow 0 unchanged |
+| 36 | `/ (signed in)` — Home with a session | f2f8472 | `python3 -m unittest tests.unit.test_page_review_signed_in_nav -v` → RED before, GREEN after; candidate DOM: account 61→44px, Sign out 50→44 / 31→44px, header 70→53px at 1440, overflow 0 |
 
-*(4 pages open)*
+*(3 pages open)*
 
 
 ## Open pages
 
 | # | page | gate | status |
 |---:|---|---|---|
-| 1 | `/ (signed in)` — Home with a session | screenshot at desktop and phone width + live DOM read + verdict | OPEN |
-| 2 | `/notifications (signed in)` — Notifications with a session | screenshot at desktop and phone width + live DOM read + verdict | OPEN |
-| 3 | `/projects/concord/settings (signed in)` — Project settings with a session | screenshot at desktop and phone width + live DOM read + verdict | OPEN |
-| 4 | `/projects/concord/board (signed in)` — Board with a session | screenshot at desktop and phone width + live DOM read + verdict | OPEN |
+| 1 | `/notifications (signed in)` — Notifications with a session | screenshot at desktop and phone width + live DOM read + verdict | OPEN |
+| 2 | `/projects/concord/settings (signed in)` — Project settings with a session | screenshot at desktop and phone width + live DOM read + verdict | OPEN |
+| 3 | `/projects/concord/board (signed in)` — Board with a session | screenshot at desktop and phone width + live DOM read + verdict | OPEN |
 
 ## Blocked
 
 | # | page | blocked on | exact unblock |
 |---:|---|---|---|
 | — | `/projects/concord/milestones/1` data fix | live build `065e0a9` has no GET `/api/v1/projects/{slug}/milestones/{id}` (`curl` → 404 `No such API route.`); repo source registers `get_milestone` | Deploy owner: ship a concord build containing `api::milestones::get_milestone`, or add an equivalent slug-based GET route on live; then re-review. This branch cannot deploy. |
-| — | all 4 open signed-in rows | `browser_vault list` has 2 Concord logins (identifier `polaris`); vault `fill` works, but the login POST returns `401 {"code":"unauthenticated","error":"invalid credentials"}` — so neither stored password matches a user on the live site | Owner: user — re-save a working login with `browser_vault save_login` (masked prompt) or authorize a throwaway account; then rows 1..4 can be reviewed in order. |
 
-*(2 blocked — 4 pages open)*
+*(1 fix blocked — 3 pages open)*
