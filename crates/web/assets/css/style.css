@@ -2754,3 +2754,10 @@ body { background: var(--rf-paper); color: var(--rf-ink); }
 .health-pill { background: var(--rf-paper); color: var(--rf-accent); }
 .health-unmeasured { color: var(--rf-muted); }
 .card-link-hint { color: var(--rf-accent); }
+
+.compare-page .compare-table { width: 100%; border-collapse: collapse; margin: 1.2rem 0; font-size: .84rem; }
+.compare-page .compare-table th,
+.compare-page .compare-table td { border: 1px solid var(--rf-rule); padding: .6rem .7rem; text-align: left; vertical-align: top; }
+.compare-page .compare-table thead th { background: var(--rf-paper); color: var(--rf-accent); font-family: var(--rf-mono); font-size: .68rem; letter-spacing: .08em; }
+.compare-page .compare-table tbody th { color: var(--rf-ink); background: var(--rf-paper); white-space: nowrap; }
+.compare-page .compare-table .compare-diff { border-left: 3px solid var(--rf-accent); color: var(--rf-ink); }

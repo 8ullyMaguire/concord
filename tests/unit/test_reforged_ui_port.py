@@ -99,6 +99,16 @@ class TestVisualTokens(unittest.TestCase):
 
 
 
+class TestScoreParityCompare(unittest.TestCase):
+    def test_compare_is_an_aligned_table_with_a_known_slug_list(self):
+        src = COMPARE.read_text()
+        for marker in ('compare-table', 'compare-slugs', 'compare-diff',
+                       'list_projects(&pool)'):
+            self.assertIn(marker, src)
+        self.assertNotIn('compare-grid', src)
+        self.assertIn('.compare-page .compare-table', CSS.read_text())
+
+
 class TestScoreParityCopy(unittest.TestCase):
     def test_derived_copy_helpers_are_wired(self):
         lib = LIB.read_text()

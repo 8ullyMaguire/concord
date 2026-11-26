@@ -35,9 +35,27 @@ fn value_or_not_stated(value: &str) -> String {
     }
 }
 
-fn field(out: &mut Html, label: &str, value: &str) {
-    out.open("dt", &[]).text(label).close("dt")
-        .open("dd", &[]).text(value).close("dd");
+fn compare_values(project: &concord_db::projects::Project) -> Vec<String> {
+    vec![
+        crate::humanize_enum(&project.stage),
+        crate::humanize_enum(&project.governance_model),
+        crate::humanize_enum(&project.visibility),
+        crate::humanize_enum(&project.intake_mode),
+        project.license.as_deref().map(value_or_not_stated)
+            .unwrap_or_else(|| "Not stated".to_string()),
+        match project.health_score {
+            Some(score) => format!("health {score:.2}"),
+            None => "health unmeasured".to_string(),
+        },
+        match project.newcomer_response_hours {
+            Some(hours) if project.newcomer_sample > 0 => format!(
+                "{hours:.1} hours from {} reports", project.newcomer_sample
+            ),
+            Some(hours) => format!("{hours:.1} hours, sample not stated"),
+            None => "Not stated".to_string(),
+        },
+        if project.updated_at > 0.0 { date(project.updated_at) } else { "Not stated".to_string() },
+    ]
 }
 
 /// `/compare?projects=one,two` — two to four readable projects, one fixed set of fields.
@@ -87,8 +105,14 @@ pub async fn compare(
         }
     }
 
+    let known = concord_db::projects::list_projects(&pool).await.unwrap_or_default();
     let mut body = Html::new();
     body.open("div", &[("class", "compare-page")]);
+    body.open("datalist", &[("id", "compare-slugs")]);
+    for project in &known {
+        body.void("option", &[("value", &project.slug)]);
+    }
+    body.close("datalist");
     body.open("div", &[("class", "page-head"), ("data-compare", "")])
         .open("div", &[("class", "page-head-main")])
         .open("span", &[("class", "page-eyebrow")]).text("Decision").close("span")
@@ -102,7 +126,8 @@ pub async fn compare(
     body.open("form", &[("method", "get"), ("action", "/compare"), ("class", "compare-form")])
         .open("label", &[("for", "projects")]).text("Project slugs, comma-separated").close("label")
         .void("input", &[("type", "text"), ("id", "projects"), ("name", "projects"),
-                        ("value", &selected.join(",")), ("placeholder", "concord,logseq")])
+                        ("value", &selected.join(",")), ("placeholder", "concord,logseq"),
+                        ("list", "compare-slugs")])
         .open("button", &[("type", "submit"), ("class", "btn btn-primary")])
         .text("Compare").close("button")
         .close("form");
@@ -144,38 +169,28 @@ pub async fn compare(
         empty::empty_state(&mut body, empty::NO_COMPARISON,
                             &[("/search", "Search projects"), ("/projects", "Browse all projects")]);
     } else {
-        body.open("div", &[("class", "compare-grid")]);
+        let labels = ["Stage", "Governance", "Visibility", "Intake", "Licence",
+                      "Health", "Newcomer response", "Evidence freshness"];
+        let columns: Vec<Vec<String>> = projects.iter().map(compare_values).collect();
+        body.open("table", &[("class", "compare-table")]);
+        body.open("thead", &[]).open("tr", &[]);
+        body.open("th", &[]).text("Field").close("th");
         for project in &projects {
-            body.open("section", &[("class", "compare-card")])
-                .open("h2", &[])
-                .text(&project.name)
-                .close("h2")
-                .open("dl", &[]);
-            field(&mut body, "Stage", &crate::humanize_enum(&project.stage));
-            field(&mut body, "Governance", &crate::humanize_enum(&project.governance_model));
-            field(&mut body, "Visibility", &crate::humanize_enum(&project.visibility));
-            field(&mut body, "Intake", &crate::humanize_enum(&project.intake_mode));
-            field(&mut body, "Licence", &project.license.as_deref().map(value_or_not_stated)
-                .unwrap_or_else(|| "Not stated".to_string()));
-            field(&mut body, "Health", &match project.health_score {
-                Some(score) => format!("health {score:.2}"),
-                None => "health unmeasured".to_string(),
-            });
-            field(&mut body, "Newcomer response", &match project.newcomer_response_hours {
-                Some(hours) if project.newcomer_sample > 0 => format!(
-                    "{hours:.1} hours from {} reports", project.newcomer_sample
-                ),
-                Some(hours) => format!("{hours:.1} hours, sample not stated"),
-                None => "Not stated".to_string(),
-            });
-            field(&mut body, "Evidence freshness", &if project.updated_at > 0.0 {
-                date(project.updated_at)
-            } else {
-                "Not stated".to_string()
-            });
-            body.close("dl").close("section");
+            body.open("th", &[]).text(&project.name).close("th");
         }
-        body.close("div");
+        body.close("tr").close("thead").open("tbody", &[]);
+        for (index, label) in labels.iter().enumerate() {
+            let values: Vec<&str> = columns.iter().map(|column| column[index].as_str()).collect();
+            let differs = values.iter().any(|value| *value != values[0]);
+            body.open("tr", &[]);
+            body.open("th", &[("scope", "row")]).text(label).close("th");
+            for value in values {
+                let class = if differs { "compare-diff" } else { "" };
+                body.open("td", &[("class", class)]).text(value).close("td");
+            }
+            body.close("tr");
+        }
+        body.close("tbody").close("table");
     }
 
     let needs_field = projects.iter().any(|project| {

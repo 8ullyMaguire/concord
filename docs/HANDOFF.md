@@ -1341,3 +1341,9 @@ No required row remains. Blockers are external only: user-owned credentials/upst
 - `python3 -m unittest tests.unit.test_reforged_ui_port` → `Ran 21 tests in 68.007s — OK`; `cargo check -p concord-web` → `Finished` in 51.70s with 1 pre-existing warning.
 - Live candidate at 1440/390: 5 brief blocks, choose from the stated stage reason, avoid from missing licence/newcomer fields, no `complaint_first` in the brief, `…` on the truncated subtitle, contrast 0, overflow 0. JSON `parity-copy.json`; screenshots `parity-copy-{1440,390}.png`.
 
+## 2026-11-26 — slice 3 step 3: aligned compare table
+
+- PENDING on `page-review`. `/compare` now renders one field per row, one column per project, marks differing cells, and offers a server-rendered slug datalist. The tray is still URL-driven and route-scoped.
+- `python3 -m unittest tests.unit.test_reforged_ui_port.TestScoreParityCompare -v` → `Ran 1 test in 0.302s — OK`; `cargo check -p concord-web` → `Finished` in 7.21s with 1 pre-existing warning.
+- Live candidate at 1440/390: 8 rows, 3 columns, 4 differing rows marked, datalist connected, tray 2 chips, contrast 0, overflow 0. JSON `parity-compare.json`; screenshots `parity-compare-{1440,390}.png`.
+
