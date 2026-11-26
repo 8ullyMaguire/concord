@@ -2594,3 +2594,54 @@ a.curation-target:hover { text-decoration: underline; }
 .site-footer .footer-grid a { display: block; padding: 0.2rem 0; color: var(--slate-600); text-decoration: none; }
 .site-footer .footer-grid a:hover { color: var(--ink); text-decoration: underline; }
 @media (max-width: 720px) { .site-footer .footer-grid { grid-template-columns: 1fr; } }
+
+/* Reforged decision layer (2026-11-26) ------------------------------------- */
+/* Additive tokens. The indigo/slate roles above stay available; these roles
+   paint the reading surface and the new decision blocks only. No --rf token
+   aliases itself: a self-reference computes to nothing, silently. */
+:root {
+  --rf-paper: #f7f4ec;
+  --rf-ink: #17150f;
+  --rf-muted: #5f5749;
+  --rf-rule: #857c6d;
+  --rf-accent: #9c3b25;
+  --rf-accent-strong: #7f2c1a;
+  --rf-serif: "Source Serif 4", Georgia, serif;
+  --rf-mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+}
+body { background: var(--rf-paper); color: var(--rf-ink); }
+.page-title, .page-title-lg, .decision-brief h2, .card-title { font-family: var(--rf-serif); }
+.page-eyebrow, .decision-match, .decision-brief .meta-item { font-family: var(--rf-mono); }
+.btn-primary { background: var(--rf-accent); border-color: var(--rf-accent); }
+.btn-primary:hover, .btn-primary:focus-visible { background: var(--rf-accent-strong); }
+.decision-brief {
+  margin: 1.5rem 0;
+  padding: 1.25rem;
+  border: 1px solid var(--rf-rule);
+  border-left: 4px solid var(--rf-accent);
+  background: var(--rf-paper);
+}
+.decision-brief h2 { font-size: 1.35rem; margin: 0 0 .75rem; }
+.decision-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
+.decision-grid > section { min-width: 0; }
+.decision-grid h3 {
+  font-family: var(--rf-mono); font-size: .75rem; text-transform: uppercase;
+  letter-spacing: .08em; color: var(--rf-muted);
+}
+.decision-grid p { margin-top: .35rem; overflow-wrap: anywhere; }
+.decision-match { font-size: .75rem; color: var(--rf-muted); margin-top: .35rem; }
+.empty-state-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .75rem; }
+.empty-state-actions a { min-height: 44px; display: inline-flex; align-items: center; }
+@media (max-width: 700px) {
+  .site-header .container { display: block; padding: .5rem 1rem; }
+  .site-nav {
+    display: flex; flex-wrap: nowrap; overflow-x: auto; min-height: 44px;
+    justify-content: flex-start; gap: .5rem; padding: .25rem 0;
+  }
+  .site-nav .nav-group { display: contents; }
+  .site-nav .nav-group-label, .site-nav .nav-separator { display: none; }
+  .site-nav a, .site-nav button {
+    min-height: 44px; display: inline-flex; align-items: center; white-space: nowrap;
+  }
+  .decision-grid { grid-template-columns: 1fr; }
+}

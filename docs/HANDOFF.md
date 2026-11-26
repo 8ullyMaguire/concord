@@ -456,7 +456,7 @@ so a page can explain a closed door before a visitor tries the handle.
 guests older than the window that were never folded into an account.
 
 **Guest/trust policy decision, 2026-11-23 (delegated best judgement).** The two knobs are thresholds, not policy.
-Policy lives in `concord-spec.md` §4: a guest is read-only, a User may file and comment, and quorum/consensus rights
+Policy lives in the superseded `concord-spec.md` §4 (historical): a guest is read-only, a User may file and comment, and quorum/consensus rights
 start at Contributor. Accepted consent is what lets a guest perform the read-only-plus-filing surface; it does not
 grant voting, deciding or merge confirmation. Stale guests are removed after the same 30-day window unless folded
 into an account — that is the retention decision, and a test should prove it. No new `CONCORD_*` interaction knob
@@ -1256,4 +1256,13 @@ No required row remains. Blockers are external only: user-owned credentials/upst
 
 - Gate `44909531722 success in 3m3s`; release `BUILD=0`, `DEPLOY=0`, live `concord-rs 0.0.0+065e0a9+vendor`, services active/inactive.
 - Live API probe: `GET /api/v1/auth/login` -> `405 {"code":"method_not_allowed",...}`; `GET /api/v1/nope` -> `404 not_found`. The 500 alarm remains for undeclared paths; this deployment answers the mismatch correctly.
+
+## 2026-11-26 — Reforged UI port
+
+- Scope chosen with `clarify`: current repo on `page-review`, targeted UI/IA port, Rust stack kept. Spec and plan were written and committed before code (`81d736b`).
+- RED then GREEN: `python3 -m unittest tests.unit.test_reforged_ui_port -v` failed before implementation, then `Ran 6 tests in 1.053s — OK` in the combined run. Combined affected guards: `Ran 14 tests in 1.053s — OK`. `cargo check -p concord-web` finished in 39.46s with pre-existing warnings only.
+- Ported: additive `--rf-*` tokens and warm-paper/serif/mono surface; a DOM-injected project decision brief with `Not stated` instead of invented facts; server-rendered search recovery (`Try fewer words`, `Browse all projects`, `Ask Scout`) and visible `MATCHES` lines in `top.rs`.
+- The plan caught a dead-code trap: `search.js` reads `#search-results`/`#tag-chips`, which the current shell never renders. It was reverted; recovery lives in the server handler. Search recovery is source-tested and compile-checked but NOT live-verified because the live build remains `065e0a9`.
+- Browser probe injected modified CSS/JS into the live DOM with CDP: project brief present at 1440 and 390 with 3 blocks, new-text contrast 6.49:1 (labels) and 16.61:1 (body), overflow 0, 9 nav links all >=44px at 390, nav starts at `Scout` left 16px in one scrollable row. A second probe caught and fixed `justify-content:flex-end` packing links off the left edge, and marked the truncated source description with an ellipsis. Screenshots: `/home/alvaro/site-audits/concord-2026-11-26/reforged-*.png`.
+- Not ported: React/Vite skeleton, compare route, sticky compare tray, duplicated complement copy, 10px metadata. No deploy, no `port-rust` edit.
 

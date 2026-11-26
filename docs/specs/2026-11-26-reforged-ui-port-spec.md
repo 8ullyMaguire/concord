@@ -1,7 +1,7 @@
 ---
 title: "2026-11-26 — Reforged UI port spec"
 type: spec
-status: planned
+status: shipped
 date: 2026-11-26
 ---
 
@@ -39,7 +39,8 @@ must not be ported.
   bounded block with `What it is`, `Best for` and `What this page does not know`, injected
   from DOM text already on the page. Missing values read `Not stated`; nothing is invented.
 - **FR-2 — Search recovery and explanation.** Zero-result search gains recovery actions
-  (fewer words, browse all, Scout). Result rows gain a `MATCHES` line only when query
+  (fewer words, browse all, Scout), rendered in `top.rs::search` because `search.js` has
+  no mount points in the current shell. Result rows gain a `MATCHES` line only when query
   terms actually occur in visible row text.
 - **FR-3 — Reforged visual tokens.** Additive CSS tokens for warm paper, near-black ink,
   vermilion accent, serif headings and mono metadata, applied to the chrome and the new

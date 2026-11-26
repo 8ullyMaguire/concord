@@ -11,7 +11,7 @@ the meta-tests were repaired and measured that the gate runs 8 of the tree's 29 
 
 ## 2026-11-26 — Reforged UI port (current, bounded)
 
-**Status: planned.** A separate, bounded product slice is now in front of the structural steps. The side-by-side comparison
+**Status: shipped 2026-11-26.** A separate, bounded product slice was completed in front of the structural steps. The side-by-side comparison
 (`/home/alvaro/site-audits/concord-2026-11-26/comparison-report.md`) scored the greenfield skeleton 7.8/10 against the live
 build's 5.2/10. The port takes three decision patterns — a project decision brief, search recovery/explanation, and warm
 paper/serif/mono tokens with a repaired mobile header — without adopting React, adding a compare route, or copying the

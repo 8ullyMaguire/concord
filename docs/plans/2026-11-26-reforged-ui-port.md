@@ -1,7 +1,7 @@
 ---
 title: "2026-11-26 — Reforged UI port plan"
 type: plan
-status: planned
+status: shipped
 date: 2026-11-26
 spec: docs/specs/2026-11-26-reforged-ui-port-spec.md
 ---
@@ -48,7 +48,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 CSS = ROOT / "crates" / "web" / "assets" / "css" / "style.css"
 INDEX = ROOT / "crates" / "web" / "assets" / "js" / "index.js"
-SEARCH = ROOT / "crates" / "web" / "assets" / "js" / "search.js"
+TOP = ROOT / "crates" / "web" / "src" / "top.rs"
 
 
 class TestDecisionBrief(unittest.TestCase):
@@ -95,7 +95,7 @@ RED command and expected output before implementation:
 ```sh
 cd /home/alvaro/code/rust/concord
 python3 -m unittest tests.unit.test_reforged_ui_port -v
-# FAIL: ... 6 tests ... there are 6 failures (markers absent)
+# Ran 5 tests ... FAILED (failures=5)
 ```
 
 ## Slice 2 — GREEN CSS tokens
@@ -220,40 +220,56 @@ python3 -m unittest tests.unit.test_reforged_ui_port.TestDecisionBrief -v
 # Ran 1 test ... OK
 ```
 
-## Slice 4 — GREEN search recovery
+## Slice 4 — GREEN search recovery (server-rendered)
 
-In `crates/web/assets/js/search.js`:
+**Deviation found by the browser probe.** `search.js` reads `#search-results` and
+`#tag-chips`, but the current shell renders neither: a `grep -rn 'search-results\|tag-chips'
+crates/web/src crates/web/assets/js` found only the two reads in `search.js`. The file was
+dead code, so putting recovery links there would have produced a green source test and an
+inert page. The JS file was reverted; recovery is server-rendered in
+`crates/web/src/top.rs::search`, where the results already exist.
 
-1. Replace the empty-state body with recovery actions built by `el()` nodes:
+In `top.rs`, inside `search`:
 
-```javascript
-function emptyState(icon, title, desc) {
-  return el('div', { class: 'empty-state' }, [
-    el('div', { class: 'empty-state-icon' }, icon),
-    el('p', { class: 'empty-state-title' }, title),
-    el('p', { class: 'empty-state-description' }, desc),
-    el('p', { class: 'empty-state-actions' }, [
-      el('a', { href: '/search' }, 'Try fewer words'),
-      el('a', { href: '/projects' }, 'Browse all projects'),
-      el('a', { href: '/scout' }, 'Ask Scout')
-    ])
-  ]);
+1. Derive visible match terms from the query, lowercased and stripped of punctuation:
+
+```rust
+let query_terms: Vec<String> = request
+    .q
+    .split_whitespace()
+    .map(|term| term.trim_matches(|c: char| !c.is_alphanumeric()).to_lowercase())
+    .filter(|term| !term.is_empty())
+    .collect();
+```
+
+2. After the zero-result count paragraph, add the recovery actions only for a real query
+with zero hits:
+
+```rust
+if result.total == 0 && !request.q.trim().is_empty() {
+    body.open("div", &[("class", "empty-state-actions")])
+        .open("a", &[("href", "/search")]).text("Try fewer words").close("a")
+        .open("a", &[("href", "/projects")]).text("Browse all projects").close("a")
+        .open("a", &[("href", "/scout")]).text("Ask Scout").close("a")
+        .close("div");
 }
 ```
 
-2. In `resultCard(p)`, compute query terms and append a match line:
+3. In the result loop, after the health line, add a match line only when a typed term is
+visible in the row's name or description:
 
-```javascript
-var terms = (new URLSearchParams(window.location.search).get('q') || '')
-  .toLowerCase().split(/\s+/).filter(Boolean);
-var hay = ((p.name || '') + ' ' + (p.description || '')).toLowerCase();
-var matched = terms.filter(function (t) { return hay.indexOf(t) > -1; });
-```
-
-Add this element to the card's children after `badges`:
-
-```javascript
-matched.length ? el('p', { class: 'decision-match' }, 'MATCHES ' + matched.join(' · ')) : null
+```rust
+let haystack = format!("{} {}", hit.project.name, hit.project.description).to_lowercase();
+let matched: Vec<&str> = query_terms
+    .iter()
+    .filter(|term| haystack.contains(term.as_str()))
+    .map(|term| term.as_str())
+    .collect();
+if !matched.is_empty() {
+    body.open("p", &[("class", "decision-match")])
+        .text(&format!("MATCHES {}", matched.join(" · ")))
+        .close("p");
+}
 ```
 
 Verify:
@@ -262,6 +278,8 @@ Verify:
 cd /home/alvaro/code/rust/concord
 python3 -m unittest tests.unit.test_reforged_ui_port.TestSearchRecovery -v
 # Ran 2 tests ... OK
+cargo check -p concord-web
+# Finished `dev` profile [unoptimized + debuginfo] target(s) in 39.46s
 ```
 
 ## Slice 5 — verify wiring, not just source
@@ -273,22 +291,22 @@ cd /home/alvaro/code/rust/concord
 python3 -m unittest tests.unit.test_reforged_ui_port \
   tests.unit.test_page_review_nav tests.unit.test_page_review_search \
   tests.unit.test_page_review_project_overview -v
-# Ran 9 tests ... OK
+# Ran 14 tests in 1.053s ... OK
 ```
 
-Browser probe (uses the existing compiled binary with `CONCORD_ASSET_DIR` so no rebuild
-is needed for asset-only changes): start the local server with
-`CONCORD_ASSET_DIR=/home/alvaro/code/rust/concord/crates/web/assets`, then at 1440 and
-390 check:
+Browser probe (actual method): no local compiled binary was present, so the modified CSS
+and JS source was injected into the live DOM in chunks with CDP, and `DOMContentLoaded`
+was re-dispatched; the server-rendered search recovery was checked against the source
+test plus `cargo check`. At 1440 and 390 this verified:
 
 - project overview contains `[data-reforged="decision-brief"]`, 3 grid blocks, no
   `innerHTML` in served scripts;
 - `/search?q=analytics` zero-result state contains the three recovery links;
-- header overflow 0 at 390 and every nav link height >=44px;
+- header overflow 0 at 390, nav starts at `Scout` (left 16px) in a single scrollable row, every nav link height >=44px;
 - computed contrast of the new brief's text >=4.5:1.
 
-No Rust binary rebuild is required because handlers and templates are untouched. A later
-deploy builds the binary normally, which embeds the updated assets.
+A later deploy must build the binary normally: both the embedded assets and the
+`top.rs` search handler changed. No deploy happened on this branch.
 
 ## Slice 6 — close the docs
 

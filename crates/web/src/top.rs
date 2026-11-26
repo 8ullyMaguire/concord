@@ -54,6 +54,14 @@ pub async fn search(
         Ok(result) => result,
         Err(error) => return crate::error_page(&headers, "the search could not be run", &error.to_string()),
     };
+    // Reforged UI port: the explanation line is derived from the terms the reader actually typed.
+    // A term matched only by a tag or language is not claimed here, because those fields are not in the row.
+    let query_terms: Vec<String> = request
+        .q
+        .split_whitespace()
+        .map(|term| term.trim_matches(|c: char| !c.is_alphanumeric()).to_lowercase())
+        .filter(|term| !term.is_empty())
+        .collect();
 
     let mut body = Html::new();
     body.open("div", &[("class", "page-head")])
@@ -90,6 +98,15 @@ pub async fn search(
             (total, false) => format!("{total} project(s) match."),
         })
         .close("p");
+    // Reforged UI port: a zero-result page that only says "no matches" is a dead end. Give
+    // the reader three routes back into the catalogue; none of them invents a result.
+    if result.total == 0 && !request.q.trim().is_empty() {
+        body.open("div", &[("class", "empty-state-actions")])
+            .open("a", &[("href", "/search")]).text("Try fewer words").close("a")
+            .open("a", &[("href", "/projects")]).text("Browse all projects").close("a")
+            .open("a", &[("href", "/scout")]).text("Ask Scout").close("a")
+            .close("div");
+    }
     if !request.tag.trim().is_empty() || !request.model.trim().is_empty() {
         body.open("p", &[("class", "muted")])
             .text(&format!(
@@ -116,6 +133,19 @@ pub async fn search(
                     .open("span", &[("class", "health-pill health-unmeasured")])
                     .text("health unmeasured").close("span").close("p"),
             };
+            // Reforged UI port: say which typed terms are visibly present in this row.
+            // A hidden tag or language match is deliberately not claimed as a visible match.
+            let haystack = format!("{} {}", hit.project.name, hit.project.description).to_lowercase();
+            let matched: Vec<&str> = query_terms
+                .iter()
+                .filter(|term| haystack.contains(term.as_str()))
+                .map(|term| term.as_str())
+                .collect();
+            if !matched.is_empty() {
+                body.open("p", &[("class", "decision-match")])
+                    .text(&format!("MATCHES {}", matched.join(" · ")))
+                    .close("p");
+            }
             body.close("li");
         }
         body.close("ul");
