@@ -70,12 +70,13 @@ must not be ported.
 ## Compatibility surface
 
 - Branch: `page-review`, from `e9fbec7` + `86292fb`.
-- Files in scope: `crates/web/assets/css/style.css`,
-  `crates/web/assets/js/index.js`, `crates/web/assets/js/search.js`,
-  `tests/unit/test_reforged_ui_port.py`, and the docs named in the plan.
-- No Rust handler changes. Assets are compiled into the binary for production, but
-  `CONCORD_ASSET_DIR` allows browser verification without a rebuild.
-- The page-review ledger's 39 Done rows and 4 Blocked rows stay unchanged; the port is a
+- Files in scope: `crates/web/assets/css/style.css`, `crates/web/assets/js/index.js`,
+  `crates/web/src/lib.rs`, `crates/web/src/top.rs`,
+  `tests/unit/test_reforged_ui_port.py`, and the docs named in the plan. `search.js` was
+  patched and deliberately reverted: it has no mount points in the current shell.
+- Rust handlers changed (`project_overview`, `search`); assets are embedded in the binary.
+  Two deploys were performed later under explicit user authorization, serving `f3c7ecc`.
+- The page-review ledger is now Done 1–44, 0 open, 0 blocked; the port stayed a
   post-review change, not a re-opened row.
 
 ## Success criteria
@@ -86,7 +87,7 @@ must not be ported.
 3. Browser DOM probe at 1440 and 390: decision brief present on project overview,
    zero-result recovery present on search, header overflow 0, no new `innerHTML`, and no
    text with computed contrast under 4.5:1 in the new blocks.
-4. `git status --short` clean at the end of the turn; no deploy performed.
+4. `git status --short` clean at the end of the implementation turn; two later deploys were performed under explicit authorization and are recorded in `docs/HANDOFF.md`.
 
 ## Rejected alternatives
 

@@ -18,6 +18,24 @@ paper/serif/mono tokens with a repaired mobile header — without adopting React
 skeleton's contrast and sticky-tray defects. Spec: `docs/specs/2026-11-26-reforged-ui-port-spec.md`. Plan:
 `docs/plans/2026-11-26-reforged-ui-port.md`. Steps 1–9 below remain the code-shape program; this slice does not close them.
 
+A second comparison on the same day (`/home/alvaro/site-audits/concord-2026-11-26/comparison-report-final.md`) scored the served hybrid 5.4/10 against the skeleton's 7.3/10. The narrow slice was correct as a first step, but the result is visibly half-ported: the paper/serif/mono layer stops at the card grid while the hero, nav, icon chips and 13-tab project shell keep the old language. Slice 2 below is therefore planned, not dismissed.
+
+## 2026-11-26 — Reforged UI port, slice 2 (planned)
+
+**Decision: continue.** The skeleton wins on decision support, but its own contrast, header, duplicated-copy and state-leak defects are real. Port the patterns, not the artifact.
+
+| order | item | why the measurement forces it |
+|---:|---|---|
+| 1 | Paper system owns the chrome: nav, cookie bar, hero, section headings, mono eyebrows, rust accent; remove cool gradient and pastel SaaS chips | Live home vision pass: serif reaches card titles only; white/white/cream banding; purple accent from the old shell |
+| 2 | Grow the project brief to choose-if / avoid-if / basis / per-claim evidence / biggest-unknown | Live project brief markers present, but main text 81,289 chars and no choose/avoid or evidence chips; skeleton shows the full shape at 3,872px scroll |
+| 3 | Add a real fixed-schema compare route with route-scoped tray | Live has no compare surface; skeleton compare has 13 rows but its tray leaks to `/` and query params are unreliable |
+| 4 | Search anatomy: ranked rows with conservative `MATCHES`/`EVIDENCE`, explicit `unmeasured`, useful empty states | Live search main text 281 chars vs skeleton 1,817; live recovery exists only on zero results |
+| 5 | Empty-state copy from compare, search, lists and vault | Copy defects are the cheapest part of the gap and survive clean contrast probes |
+
+**Fix before porting:** skeleton home 15 light / 6 dark contrast failures (worst 1.37:1), 26 home small targets, wrapped header search, duplicated BEST FOR/CHOOSE copy, future-dated LAST RELEASE, compare query handling and tray scoping.
+
+**Do not port:** React/Vite as production stack, mock data/localStorage as behaviour, or “no telemetry ever” wording without provenanced counts.
+
 ## Non-goals
 
 Written down because a refactor is where scope goes to die.

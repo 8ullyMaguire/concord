@@ -1285,3 +1285,10 @@ No required row remains. Blockers are external only: user-owned credentials/upst
 - Targeted tests before the second deploy: `python3 -m unittest tests.unit.test_page_review_milestone tests.unit.test_page_review_board -v` → `Ran 8 tests in 0.499s — OK`. Light gates at close: `python3 scripts/check_spec_drift.py && python3 scripts/check_e2e_sync.py` → `all checks passed` twice (`bounded (justified): 4   racy: 0   idle: 3`).
 - Ledger is now Done 1–44, 0 open, 0 blocked. Nothing remains on this goal.
 
+## 2026-11-26 — second visual comparison
+
+- Same skeleton zip, deeper probe: skeleton 7.3/10, live 5.4/10. Live is a half-finished hybrid, not the intended end state; decision made to continue with a bounded slice 2.
+- Report: `/home/alvaro/site-audits/concord-2026-11-26/comparison-report-final.md`. Roadmap now carries the ordered port list and the fix-before-port defects.
+- No code changed in this comparison turn; the preview server was local only and no deploy was performed.
+- Gates for the documentation update: `python3 scripts/check_spec_drift.py && python3 scripts/check_e2e_sync.py` → `all checks passed` twice (`bounded (justified): 4   racy: 0   idle: 3`).
+
