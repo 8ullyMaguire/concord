@@ -402,3 +402,10 @@ commit names the code SHA. No deploy is part of this milestone.
 - The overview emits the mount; the source guard fails when it is removed.
 - The card was measured at 1440 and 390 with the exact served SHA recorded.
 - No live deploy was claimed unless `/api/v1/version` was read after one.
+
+## Execution log — real output, added during implementation
+
+- Commit `50bacdb` — Step 0/1 domain tiers. RED was `error[E0433]: failed to resolve: use of undeclared type 'ParticipationTier'`. GREEN: `cargo test -p concord-domain --lib` → `5 passed; 0 failed`. Mutation `26..=100` → `26..=99` failed at `mau = 100` (`left: Mature, right: Guarded`); the file was restored byte-identically.
+- Commit `4eefbd5` — guest weight floor helper. RED was five `error[E0425]: cannot find function 'apply_guest_weight_floor'`. GREEN: `cargo test -p concord-domain --lib` → `6 passed; 0 failed`. Mutation `weight.max(floor).min(cap)` → `weight.min(cap)` failed with `left: 0.0, right: 1.0`; restored byte-identically.
+- Deviation from Step 2's draft: the DB integration test `crates/db/tests/store.rs` was written first, but `cargo test -p concord-db --test store ... --no-run` sat in `futex_do_wait` at 0% CPU for over five minutes during linking under host load (load average 46). It was reverted byte-identically and the rule moved to the pure `apply_guest_weight_floor` in `concord-domain`, so the invariant has a guard that links in seconds. The `concord-db` caller is still required to use it; that is verified by compile and source guard, not by a store test.
+- Remaining steps are still unexecuted; this section is extended with their real output before each checkpoint commit.
