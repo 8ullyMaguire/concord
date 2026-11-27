@@ -121,6 +121,18 @@ pub fn tier_for_mau(mau: i64) -> ParticipationTier {
     }
 }
 
+/// Apply the guest weight floor after the age gate, without ever raising an account's weight or
+/// exceeding the charter cap. The floor is a property of the tier, not a client-supplied number.
+#[must_use]
+pub fn apply_guest_weight_floor(weight: f64, guest: bool, floor: Option<f64>, cap: f64) -> f64 {
+    if guest {
+        if let Some(floor) = floor {
+            return weight.max(floor).min(cap);
+        }
+    }
+    weight.clamp(0.0, cap)
+}
+
 #[cfg(test)]
 mod tests {
     #[test]
@@ -137,6 +149,17 @@ mod tests {
         ] {
             assert_eq!(tier_for_mau(mau), expected, "mau {mau}");
         }
+    }
+
+    #[test]
+    fn guest_floor_lifts_only_guest_weights_and_respects_the_cap() {
+        assert_eq!(apply_guest_weight_floor(0.0, true, Some(1.0), 3.0), 1.0);
+        assert_eq!(apply_guest_weight_floor(0.0, true, Some(0.5), 3.0), 0.5);
+        // An account never receives a guest floor, and no floor means the age gate stands.
+        assert_eq!(apply_guest_weight_floor(0.0, false, Some(1.0), 3.0), 0.0);
+        assert_eq!(apply_guest_weight_floor(0.0, true, None, 3.0), 0.0);
+        // A floor is a floor, not a ceiling: the charter cap still wins.
+        assert_eq!(apply_guest_weight_floor(4.0, true, Some(1.0), 3.0), 3.0);
     }
 
     #[test]
