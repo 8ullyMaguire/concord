@@ -70,8 +70,85 @@ pub fn tally_counts(positions: &[&str], open_objections: i64, eligible: i64) -> 
     counts
 }
 
+/// How open this instance is, from its 30-day distinct non-guest account count.
+///
+/// The count is the one `concord_db::identity::monthly_active_users` already computes; this rule is
+/// deliberately pure so the boundary can be tested without a database and every reader agrees.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ParticipationTier {
+    Open,
+    Guarded,
+    Established,
+    Mature,
+}
+
+impl ParticipationTier {
+    /// A wire-safe name; `concord-domain` has no `serde` dependency on purpose.
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Open => "open",
+            Self::Guarded => "guarded",
+            Self::Established => "established",
+            Self::Mature => "mature",
+        }
+    }
+
+    #[must_use]
+    pub const fn guest_can_vote(self) -> bool {
+        matches!(self, Self::Open | Self::Guarded)
+    }
+
+    /// A floor, never a bonus: `None` means the account age gate applies unchanged.
+    #[must_use]
+    pub const fn guest_weight_floor(self) -> Option<f64> {
+        match self {
+            Self::Open => Some(1.0),
+            Self::Guarded => Some(0.5),
+            Self::Established | Self::Mature => None,
+        }
+    }
+}
+
+/// Map a MAU count to the tier that governs participation on this instance.
+#[must_use]
+pub fn tier_for_mau(mau: i64) -> ParticipationTier {
+    match mau.max(0) {
+        0..=25 => ParticipationTier::Open,
+        26..=100 => ParticipationTier::Guarded,
+        101..=500 => ParticipationTier::Established,
+        _ => ParticipationTier::Mature,
+    }
+}
+
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn participation_tiers_have_no_gaps_at_the_boundaries() {
+        for (mau, expected) in [
+            (0, ParticipationTier::Open),
+            (25, ParticipationTier::Open),
+            (26, ParticipationTier::Guarded),
+            (100, ParticipationTier::Guarded),
+            (101, ParticipationTier::Established),
+            (500, ParticipationTier::Established),
+            (501, ParticipationTier::Mature),
+            (-1, ParticipationTier::Open), // impossible input clamps down, never panics
+        ] {
+            assert_eq!(tier_for_mau(mau), expected, "mau {mau}");
+        }
+    }
+
+    #[test]
+    fn only_open_tiers_let_a_guest_vote_and_only_they_have_a_floor() {
+        assert!(tier_for_mau(12).guest_can_vote());
+        assert_eq!(tier_for_mau(12).guest_weight_floor(), Some(1.0));
+        assert_eq!(tier_for_mau(60).guest_weight_floor(), Some(0.5));
+        assert!(!tier_for_mau(101).guest_can_vote());
+        assert_eq!(tier_for_mau(101).guest_weight_floor(), None);
+        assert_eq!(tier_for_mau(12).as_str(), "open");
+    }
+
     use super::*;
     use concord_ranking::lifecycle::Stage;
 
