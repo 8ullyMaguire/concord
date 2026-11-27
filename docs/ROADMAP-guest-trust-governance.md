@@ -45,3 +45,13 @@ are real — the estate's rule is that a claim of done carries the command that 
 two items in the standard that nothing in this repo has yet are the elastic trust rule (§4)
 and the jury drawn from the eligible pool (§5): both are cheap to fake and therefore need a
 test that would pass for the wrong reason to be written, and killed, on purpose.
+
+## Amendment 2026-11-27 — arena access is proposed on MAU tiers first
+
+The "Order of work" above is not amended for trust or juries. It **is** amended for the narrow
+question of arena participation at low activity: the owner asked for no limitations while few
+people are active and automatic, progressive gating as activity grows. See
+`docs/specs/2026-11-27-graduated-participation-spec.md` and
+`docs/plans/2026-11-27-graduated-participation.md`. The proposal uses the existing 30-day MAU
+read (measured live at 12) and leaves GS-4/GS-5 for later milestones; nothing in it is
+implemented or deployed. The four owner decisions are recorded as pending in that spec.

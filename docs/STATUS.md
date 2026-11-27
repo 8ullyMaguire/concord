@@ -9,6 +9,7 @@ Single current-state pointer for this repository. Measured 2026-11-26 from the c
 - Feature ledger: `docs/FEATURE-LEDGER.md`, generated from the CSV above; status counts are derived, never hand-typed.
 - Runtime, ports, data stores, module boundaries and deploy chain: `docs/architecture.md`.
 - Execution-ready plan cards and the plan index: `docs/plans/README.md`.
+- Proposed feature pair (2026-11-27, owner decisions pending): `docs/specs/2026-11-27-graduated-participation-spec.md` and `docs/plans/2026-11-27-graduated-participation.md` — graduated participation by active-user tier, plus an arena pair on the project overview.
 - Refusals and decision register: `docs/DECISIONS.md`.
 - Document index: `docs/README.md`.
 
