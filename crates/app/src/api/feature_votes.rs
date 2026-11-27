@@ -52,9 +52,29 @@ async fn cast_feature_vote(
     let charter = concord_db::charter::charter(&state.pool, project.id)
         .await
         .map_err(internal)?;
-    let weight = concord_db::voteweight::feature_vote_weight(&state.pool, project.id, user.id, &charter)
-        .await
-        .map_err(internal)?;
+    let weight = concord_db::voteweight::feature_vote_weight(
+        &state.pool,
+        project.id,
+        user.id,
+        &charter,
+        {
+            let guest = concord_db::identity::is_guest(&state.pool, user.id)
+                .await
+                .map_err(internal)?;
+            let mau = concord_db::identity::monthly_active_users(&state.pool)
+                .await
+                .map_err(internal)?;
+            let tier = concord_domain::tier_for_mau(mau);
+            if guest && !tier.guest_can_vote() {
+                return Err(ApiError::forbidden(
+                    "this instance has grown; arena voting now needs an account".to_string(),
+                ));
+            }
+            tier.guest_weight_floor()
+        },
+    )
+    .await
+    .map_err(internal)?;
     let left = if body.a == 0 { feature_id } else { body.a };
     let vote_id = concord_db::votes_writes::record_feature_vote(
         &state.pool,

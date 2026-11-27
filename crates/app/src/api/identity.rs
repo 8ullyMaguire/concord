@@ -143,6 +143,44 @@ mod credential_tests {
     fn neither_credential_is_none() {
         assert!(presented_token(&headers(None, None)).is_none());
     }
+
+    /// Source guard: the tier must be reported by `/guest`, enforced by the interaction gate and the
+    /// two arena readers, and applied to the weight. A switch nobody reads is not a control.
+    #[test]
+    fn the_participation_tier_is_reported_and_enforced() {
+        let identity = include_str!("identity.rs");
+        let votes = include_str!("feature_votes.rs");
+        let pairs = include_str!("contributions.rs");
+        let weight = include_str!("../../../db/src/voteweight.rs");
+        assert!(
+            identity.contains("\"participation_tier\": tier.as_str()"),
+            "/api/v1/guest must report the tier the handlers enforce"
+        );
+        assert!(
+            identity.contains("\"guest_can_vote\": tier.guest_can_vote()"),
+            "/api/v1/guest must say what a visitor may do"
+        );
+        assert!(
+            identity.contains("let tier = concord_domain::tier_for_mau(status.mau);"),
+            "the interaction gate must derive the tier from the same MAU it already reads"
+        );
+        assert!(
+            votes.contains("tier_for_mau(mau)"),
+            "the vote handler must enforce a tier"
+        );
+        assert!(
+            votes.contains("tier.guest_weight_floor()"),
+            "the vote handler must pass the tier's floor, never a client number"
+        );
+        assert!(
+            pairs.contains("tier_for_mau(mau)"),
+            "the pair reader must not offer a comparison the vote would refuse"
+        );
+        assert!(
+            weight.contains("apply_guest_weight_floor("),
+            "the weight writer must apply the floor after the age gate"
+        );
+    }
 }
 
 /// The user this request acts as, by either credential.
@@ -391,7 +429,17 @@ pub(crate) async fn interaction_gate(
     }
     let limit = concord_db::identity::GuestStatus::limit_from_env();
     match concord_db::identity::guest_status(&state.pool, limit).await {
-        Ok(status) if status.allowed => next.run(request).await,
+        Ok(status) if status.allowed => {
+            use axum::response::IntoResponse;
+            let tier = concord_domain::tier_for_mau(status.mau);
+            if !tier.guest_can_vote() {
+                return ApiError::forbidden(
+                    "this instance has grown; arena participation now needs an account",
+                )
+                .into_response();
+            }
+            next.run(request).await
+        }
         Ok(status) => {
             use axum::response::IntoResponse;
             (
@@ -426,9 +474,12 @@ pub(crate) async fn guest_status_handler(
         .await
         .map_err(internal)?;
     let version = concord_db::identity::GuestStatus::consent_version_from_env();
+    let tier = concord_domain::tier_for_mau(status.mau);
     Ok(Json(serde_json::json!({
         "allowed": status.allowed,
         "mau": status.mau,
+        "participation_tier": tier.as_str(),
+        "guest_can_vote": tier.guest_can_vote(),
         "limit": status.limit,
         "window_days": status.window_days,
         "guests": status.guests,

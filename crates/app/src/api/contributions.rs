@@ -76,6 +76,17 @@ async fn next_vote_pair(
 ) -> Result<Json<Value>, ApiError> {
     use concord_db::feed_reads::NoPair;
     let project = readable_project_segment(&state, &project_segment, &headers).await?;
+    let guest = concord_db::identity::is_guest(&state.pool, user.id)
+        .await
+        .map_err(internal)?;
+    let mau = concord_db::identity::monthly_active_users(&state.pool)
+        .await
+        .map_err(internal)?;
+    if guest && !concord_domain::tier_for_mau(mau).guest_can_vote() {
+        return Err(ApiError::forbidden(
+            "this instance has grown; arena voting now needs an account",
+        ));
+    }
     concord_db::feed_reads::join(&state.pool, project.id, user.id)
         .await
         .map_err(internal)?;

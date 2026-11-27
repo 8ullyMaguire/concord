@@ -237,6 +237,7 @@ pub async fn feature_vote_weight(
     project_id: i64,
     actor: i64,
     charter: &Charter,
+    guest_floor: Option<f64>,
 ) -> Result<f64, sqlx::Error> {
     let reputation: f64 = sqlx::query_scalar(
         "select coalesce(sum(points), 0)::double precision from reputation_events
@@ -259,5 +260,13 @@ pub async fn feature_vote_weight(
             crate::now_unix(),
         ));
     }
-    Ok(weight.clamp(0.0, charter.vote_weight_cap))
+    // The floor is only ever a guest floor: asking `is_guest` here means a caller cannot boost an
+    // account by passing one, and a client cannot supply a weight of its own.
+    let guest = crate::identity::is_guest(pool, actor).await?;
+    Ok(concord_domain::apply_guest_weight_floor(
+        weight,
+        guest,
+        guest_floor,
+        charter.vote_weight_cap,
+    ))
 }
