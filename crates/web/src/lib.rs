@@ -551,6 +551,43 @@ async fn project_overview(
     header.close("div");
     header.close("header");
 
+    // The arena is the reason someone opens a project, so its first comparison is in the first
+    // paint instead of behind a small `Vote` tab. Built with Html, not a format!, because a slug is
+    // data and must never become markup. rank.js is injected by project-vote.js once identity is
+    // known; the mount itself is here so a visitor without scripts still sees the invitation.
+    let mut vote = Html::new();
+    vote.open(
+        "section",
+        &[
+            ("id", "project-vote-cta"),
+            ("class", "vote-entry"),
+            ("data-rank-js", &shell::asset("/assets/js/rank.js")),
+            ("aria-labelledby", "project-vote-heading"),
+        ],
+    );
+    vote.open("h2", &[("id", "project-vote-heading")])
+        .text("Which feature matters most?")
+        .close("h2");
+    vote.open("p", &[])
+        .text("Two at a time — your comparison is the feedback this project needs.")
+        .close("p");
+    vote.open(
+        "div",
+        &[("id", "rank-root"), ("aria-busy", "true"), ("aria-live", "polite")],
+    )
+    .close("div");
+    vote.open(
+        "a",
+        &[
+            ("class", "vote-entry-link"),
+            ("href", &format!("/projects/{}/rank", project.slug)),
+        ],
+    )
+    .text("Open the full arena")
+    .close("a");
+    vote.close("section");
+    let vote_card = vote.finish();
+
     // The control's script is emitted only when the control is: an anonymous reader was "seeing the control" in a probe because the script
     // that wires it was on every page, id and all. A page should not ship the JavaScript for a button it does not render.
     // Inline before the CSP: a `script-src 'self'` policy refuses an inline block, and the point of that policy is that a
@@ -564,15 +601,17 @@ async fn project_overview(
         String::new()
     };
     let body = format!(
-        r#"{}<div id="project-detail" aria-busy="true"></div>
+        r#"{}{}<div id="project-detail" aria-busy="true"></div>
 <script src="{}"></script>
 <script src="{}"></script>
 <script src="{}"></script>
 <script src="{}"></script>
 <script src="{}"></script>
-<script src="{}"></script>{}
-""#,
+<script src="{}"></script>
+<script src="{}" defer></script>{}
+"#,
         header.finish(),
+        vote_card,
         shell::asset("/assets/js/skeleton.js"),
         // The three split files register themselves on `window` before the page script runs — `project.js` calls
         // `window.ConcordArena.controls/wire`, `window.ConcordPanels.*` and binds the write helpers out of
@@ -583,6 +622,7 @@ async fn project_overview(
         // The node-only renderer registers `window.ConcordProjectRender` before the page script calls it.
         shell::asset("/assets/js/project-render.js"),
         shell::asset("/assets/js/project.js"),
+        shell::asset("/assets/js/project-vote.js"),
         archive_script,
     );
     let description = if project.description.is_empty() {

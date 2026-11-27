@@ -126,6 +126,16 @@ else
   echo "js: skipped (node not installed)"
 fi
 
+# The card must be in the server-rendered first paint, not only in a script. Removing either the
+# mount or the engine script must redden the gate; a probe that only reads JS cannot catch that.
+if grep -q '("id", "project-vote-cta")' crates/web/src/lib.rs \
+   && grep -q '("id", "rank-root")' crates/web/src/lib.rs \
+   && grep -q '"/assets/js/project-vote.js"' crates/web/src/lib.rs; then
+  echo "ui: project overview mounts the arena card and its engine"
+else
+  bad "the project overview lost its arena card mount or engine script"
+fi
+
 # Parsing proves the asset loads, not that the page still keeps the credential where any script can read it. This executes the
 # shipped session.js against a fake browser: a reloaded page must stay signed in without a bearer header, and no code path may
 # put the token back into localStorage. Mutating `store` to write the key again reddens this arm (measured 2026-11-16).
