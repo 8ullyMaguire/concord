@@ -21,6 +21,7 @@
 
 pub mod forge;
 pub mod github_issues;
+pub mod model_priors;
 
 use std::net::SocketAddr;
 
@@ -162,6 +163,8 @@ pub async fn run() -> anyhow::Result<()> {
             println!("{} project(s)", projects.len());
             Ok(())
         }
+        "githubissues" => github_issues::run(&pool, &args).await,
+        "modelpriors" => model_priors::run(&pool, &args).await,
         "healthsync" => healthsync(&pool, &args).await,
         "statsnapshot" => statsnapshot(&pool, &args).await,
         "proposalsweep" => proposalsweep(&pool, &args).await,

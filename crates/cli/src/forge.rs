@@ -189,6 +189,36 @@ pub struct Snapshot {
     pub prs: usize,
 }
 
+/// One public issue from the allowlisted repository. Only fields a reader can already see on GitHub.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Issue {
+    pub number: u64,
+    pub title: String,
+    pub body: String,
+    pub html_url: String,
+    pub state: String,
+}
+
+/// Build one issue from a forge row. Rows without a number are dropped, not defaulted:
+/// a mirroring job must not invent identities.
+pub fn issue_from_json(value: &serde_json::Value) -> Option<Issue> {
+    Some(Issue {
+        number: value.get("number")?.as_u64()?,
+        title: value.get("title")?.as_str()?.to_string(),
+        body: value
+            .get("body")
+            .and_then(serde_json::Value::as_str)
+            .unwrap_or("")
+            .to_string(),
+        html_url: value.get("html_url")?.as_str()?.to_string(),
+        state: value
+            .get("state")
+            .and_then(serde_json::Value::as_str)
+            .unwrap_or("open")
+            .to_string(),
+    })
+}
+
 /// Why a fetch did not produce a snapshot.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum FetchError {
@@ -275,6 +305,23 @@ impl Fetcher {
             Host::GitHub => self.github(repo).await,
             Host::Forgejo => self.forgejo(repo).await,
         }
+    }
+
+    /// Open issues, newest first, capped. Mirroring asks only for public issues; comments stay upstream.
+    pub async fn open_issues(&self, repo: &Repo, limit: usize) -> Result<Vec<Issue>, FetchError> {
+        let base = format!(
+            "{}/{}/issues",
+            self.api_root(Host::GitHub, &repo.host_name),
+            repo.full
+        );
+        let url = format!(
+            "{base}?state=open&sort=created&direction=desc&per_page={}",
+            limit.min(100)
+        );
+        let (_, body) = self.get(Host::GitHub, &url).await?;
+        let rows: Vec<serde_json::Value> = serde_json::from_slice(&body)
+            .map_err(|error| FetchError::Failed(format!("{url}: {error}")))?;
+        Ok(rows.iter().filter_map(issue_from_json).collect())
     }
 
     fn token(&self, host: Host) -> Option<&str> {
@@ -600,6 +647,26 @@ fn timestamp(value: Option<&serde_json::Value>) -> f64 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn an_issue_row_keeps_number_title_body_url_and_state() {
+        let value: serde_json::Value = serde_json::from_str(
+            r#"{"number":42,"title":"Fix parser","body":"Details","html_url":"https://github.com/o/r/issues/42","state":"open"}"#,
+        )
+        .unwrap();
+        let issue = issue_from_json(&value).expect("a complete issue");
+        assert_eq!(issue.number, 42);
+        assert_eq!(issue.title, "Fix parser");
+        assert_eq!(issue.body, "Details");
+        assert_eq!(issue.html_url, "https://github.com/o/r/issues/42");
+        assert_eq!(issue.state, "open");
+    }
+
+    #[test]
+    fn an_issue_without_a_number_is_not_imported() {
+        let value: serde_json::Value = serde_json::from_str(r#"{"title":"no number"}"#).unwrap();
+        assert!(issue_from_json(&value).is_none());
+    }
 
     #[test]
     fn the_three_shapes_of_one_url_normalise_to_one_value() {

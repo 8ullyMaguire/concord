@@ -1,0 +1,11 @@
+[Unit]
+Description=concord (Rust) GitHub issue mirror, weekly
+After=network-online.target
+
+[Service]
+Type=oneshot
+EnvironmentFile=%h/.config/concord/.env
+# The allowlist is copied to the deploy directory by the deploy sheet. An empty list reports skipped and writes nothing.
+ExecStart=%h/concord-deploy/concord-rs githubissues --sync --file %h/concord-deploy/seed/github_repos.json
+StandardOutput=journal
+StandardError=journal

@@ -187,13 +187,24 @@ pub async fn next_pair(
     for (a, b) in judged {
         seen.insert((a.min(b), a.max(b)));
     }
+    // Priors bias WHICH close pair is served, never the outcome or a rating. With no rows this is
+    // an empty map and the closest-pair rule below is byte-identical to the old behaviour.
+    let priors: std::collections::HashMap<(i64, i64), f64> = crate::model_priors::all_confidences(pool)
+        .await?
+        .into_iter()
+        .map(|(a, b, confidence)| ((a, b), confidence))
+        .collect();
     let mut best: Option<(f64, i64, i64)> = None;
     for (index, (id_a, r_a)) in rows.iter().enumerate() {
         for (id_b, r_b) in rows.iter().skip(index + 1) {
             if seen.contains(&((*id_a).min(*id_b), (*id_a).max(*id_b))) {
                 continue;
             }
-            let difference = (r_a - r_b).abs();
+            let key = ((*id_a).min(*id_b), (*id_a).max(*id_b));
+            let difference = crate::model_priors::adjusted_distance(
+                (r_a - r_b).abs(),
+                priors.get(&key).copied(),
+            );
             if best.is_none_or(|(closest, _, _)| difference < closest) {
                 best = Some((difference, *id_a, *id_b));
             }
@@ -209,4 +220,22 @@ pub async fn next_pair(
         return Ok(Err(NoPair::TooFewFeatures));
     };
     Ok(Ok((first, second)))
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn pair_selection_reads_model_priors() {
+        let source = include_str!("feed_reads.rs");
+        let adjusted = format!("crate::model_priors::adjusted_distance{}", "(");
+        let reader = format!("all_confidences{}", "(pool)");
+        assert!(
+            source.contains(&adjusted),
+            "next_pair no longer applies pair priors: {adjusted}"
+        );
+        assert!(
+            source.contains(&reader),
+            "next_pair no longer reads stored priors: {reader}"
+        );
+    }
 }

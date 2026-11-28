@@ -1,0 +1,11 @@
+[Unit]
+Description=concord (Rust) GitHub issue mirror, weekly
+
+[Timer]
+OnCalendar=weekly
+Persistent=true
+RandomizedDelaySec=600
+Unit=concord-rs-github-issues.service
+
+[Install]
+WantedBy=timers.target
