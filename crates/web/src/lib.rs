@@ -552,9 +552,10 @@ async fn project_overview(
     header.close("header");
 
     // The arena is the reason someone opens a project, so its first comparison is in the first
-    // paint instead of behind a small `Vote` tab. Built with Html, not a format!, because a slug is
-    // data and must never become markup. rank.js is injected by project-vote.js once identity is
-    // known; the mount itself is here so a visitor without scripts still sees the invitation.
+    // paint and BEFORE the detail header. Measured in a browser at 390×844: after the header the
+    // card started at y=783 (below the fold); before it, y=471. Built with Html, not a format!,
+    // because a slug is data and must never become markup. rank.js is injected by project-vote.js
+    // once identity is known; the mount itself is here so a visitor without scripts still sees it.
     let mut vote = Html::new();
     vote.open(
         "section",
@@ -569,7 +570,10 @@ async fn project_overview(
         .text("Which feature matters most?")
         .close("h2");
     vote.open("p", &[])
-        .text("Two at a time — your comparison is the feedback this project needs.")
+        .text(&format!(
+            "Two at a time — your comparison on {} is the feedback it needs.",
+            project.name
+        ))
         .close("p");
     vote.open(
         "div",
@@ -610,8 +614,8 @@ async fn project_overview(
 <script src="{}"></script>
 <script src="{}" defer></script>{}
 "#,
-        header.finish(),
         vote_card,
+        header.finish(),
         shell::asset("/assets/js/skeleton.js"),
         // The three split files register themselves on `window` before the page script runs — `project.js` calls
         // `window.ConcordArena.controls/wire`, `window.ConcordPanels.*` and binds the write helpers out of
