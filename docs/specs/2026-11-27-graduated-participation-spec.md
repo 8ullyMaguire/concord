@@ -131,3 +131,58 @@ recommended options became the defaults above. Before deploying, confirm:
 
 A different answer changes constants, the mount location or the rollout — none of it requires a new
 architecture, so the unblocked local slice can be built while these remain open.
+
+## Amendment 2026-11-28 — configurable participation for other instances
+
+`clarify` was called again and the owner chose:
+
+1. `mode = "legacy"` restores the pre-feature behaviour exactly: no tier refusals, no guest floor,
+   the age gate stands. It is not "fully open".
+2. Values live in a tracked instance config file read at startup, not scattered env keys.
+3. Scope is per-instance only for this milestone — no per-project or per-user overrides.
+4. A fresh instance defaults to graduated mode with the implemented 25/100/500 ladder and a 30-day
+   MAU input.
+
+### Config surface
+
+| Key | Default | Meaning |
+|---|---|---|
+| `mode` | `graduated` | `legacy` disables tier refusals and floors |
+| `activity_metric` | `mau_window` | `mau_window` (distinct non-guest actors with an audit entry) or `accounts_total` |
+| `activity_window_days` | `30` | the MAU window only; the guest cap keeps its own 30-day window |
+| `[tiers.<name>].up_to` | `25,100,500,i64::MAX` | inclusive upper bounds, strictly increasing |
+| `[tiers.<name>].guests_allowed` | `true,true,false,false` | whether a guest may enter the arena in that tier |
+| `[tiers.<name>].guest_floor` | `1.0,0.5,none,none` | floor after the age gate, clamped to the charter cap |
+| `[hysteresis].drop` | `0` | how many tier levels below the current one count as a leave signal |
+| `[hysteresis].samples` | `1` | consecutive readings before leaving a stricter tier |
+| `overview_card` | `true` | emit the existing `#project-vote-cta` mount |
+
+`writers_30d` is deliberately NOT offered: `crates/db/src/audit.rs:98` defines only the `moderation`
+action family, so there is no canonical write vocabulary to count. An unknown metric is a load error
+naming the known values rather than a silent fallback.
+
+### Rules
+
+- One reader per switch. All enforcement sites and `/guest` call one `participation_decision(state)`
+  helper; no handler recomputes the rule and no client recomputes it from payload fields.
+- `CONCORD_CONFIG` names the file. If unset, compiled defaults are used and the source is reported as
+  `compiled_defaults`. If set but the file is missing, unreadable, malformed or invalid, startup
+  refuses with the path and the offending value. A tracked example ships at
+  `deploy/participation.toml.example`; installing it remains a deploy decision.
+- Validation rejects non-increasing bounds, negative/NaN floors, a floor above the charter cap is
+  clamped at use time, an unknown `mode` or `activity_metric`, and non-positive window days.
+- Hysteresis is process-local (`std::sync::Mutex` inside `Arc`), so a restart resets the current tier.
+  This is acceptable for a single-instance process and must be said in the config reference.
+- The status payload reports the computed input, the chosen branch and the config source. Changing a
+  default later is a migration for instances already running, not a silent refinement.
+- Non-goals: per-project/per-user overrides, a runtime admin UI, live reload, quorum/jury, and a
+  client-side tier calculation.
+
+### Acceptance checks
+
+- A file-backed test loads non-default values and asserts the runtime config; a typo case fails at
+  load naming both the bad and known values.
+- A source guard fails if any handler calls the old direct tier helper instead of the shared reader.
+- One mutation per tier boundary and one on the guest floor; each must redden a test.
+- Two configs differing in one line, same fixture, produce different enforcement outcomes.
+- No deploy is claimed: live `/api/v1/version` stays unchanged until explicitly authorized.

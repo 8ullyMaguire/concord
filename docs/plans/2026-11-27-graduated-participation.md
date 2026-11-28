@@ -415,3 +415,144 @@ commit names the code SHA. No deploy is part of this milestone.
 - Commit `8bc5193` — placement fix from a real browser measurement. A labeled candidate-DOM injection of the shipped markup and CSS into `https://concord.polarisocial.xyz/projects/ascend` (NOT a deployed build) measured: 1440×900 `cardTop=228`, `cardBottom=530`, 2 cards, 10 buttons, `minButtonHeight=44`, no horizontal scroll; 390×844 `cardTop=471`, `cardBottom=1014`, same buttons and no scroll. With the card after the header the phone top was 783 (below the fold), which forced the placement change. After the change: app lib suite `24 passed; 0 failed`, domain `6 passed; 0 failed`, gate source guard GREEN.
 - No fresh CLI binary: `cargo build --offline -p concord-cli` deadlocked in `futex_do_wait` three times while linking; the stale Nov-21 binary was not used as evidence. The suki drain timers stopped during cleanup were restarted afterward.
 - NOT run: full `scripts/gate.sh`, e2e suites, a seeded candidate server, a deployed browser proof, and any deploy. The browser check above was a candidate DOM injection on the live page, not a deployed build. Live after these commits: `/api/v1/version` still `concord-rs 0.0.0+3aabe34+vendor` and `/api/v1/guest` still has no tier fields. The owner's four product decisions remain PENDING; no guessed default was deployed.
+
+## Milestone 2 — instance configuration (2026-11-28)
+
+Ordered because each step changes a symbol the next step reads. The config types live in
+`concord-domain` so `concord-web` can read the same state without depending on the app crate; the
+TOML parser lives in `concord-app` because only that crate owns serde and the request state.
+
+### Step 1 — domain config and state (`crates/domain/src/lib.rs`)
+
+Add, beside `ParticipationTier`:
+
+```rust
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ParticipationMode { Graduated, Legacy }
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ActivityMetric { MauWindow, AccountsTotal }
+
+#[derive(Debug, Clone, Copy)]
+pub struct TierRule {
+    pub up_to: i64,
+    pub guests_allowed: bool,
+    pub guest_floor: Option<f64>,
+}
+
+#[derive(Debug, Clone, Copy)]
+pub struct Hysteresis { pub drop: u8, pub samples: u8 }
+
+#[derive(Debug, Clone)]
+pub struct ParticipationConfig {
+    pub mode: ParticipationMode,
+    pub metric: ActivityMetric,
+    pub window_days: i64,
+    pub tiers: [TierRule; 4],
+    pub hysteresis: Hysteresis,
+    pub overview_card: bool,
+}
+
+#[derive(Debug, Clone, Copy)]
+pub struct TierDecision {
+    pub tier: ParticipationTier,
+    pub guests_allowed: bool,
+    pub guest_floor: Option<f64>,
+    pub enforce: bool,
+}
+```
+
+`Default` is exactly the shipped ladder: graduated, `MauWindow`, 30 days, bounds
+`25/100/500/i64::MAX`, guests `true/true/false/false`, floors `Some(1.0)/Some(0.5)/None/None`,
+hysteresis `drop=0, samples=1`, card `true`. Replace `tier_for_mau`, `guest_can_vote` and
+`guest_weight_floor` with `tier_index_for(input, &tiers)`, `tier_from_index(index)` and
+`index_of_tier(tier)` so there is no hardcoded twin. `apply_guest_weight_floor` stays unchanged.
+
+Add `ParticipationState` holding `config`, `source`, `Mutex<Option<ParticipationTier>>` and a
+streak counter. `decision(input)` adopts a stricter tier immediately; a looser tier is adopted only
+after `samples` consecutive readings at least `drop` levels lower. `decision()` returns
+`enforce: false`, `guests_allowed: true`, `guest_floor: None` in legacy mode.
+
+Verify: `CARGO_HOME=/home/alvaro/.cargo-concord cargo test --offline -p concord-domain --lib`
+→ tests pass, including a new hysteresis test and a legacy-mode test. Mutation `25` → `24`
+must redden the boundary test; restore byte-identically.
+
+### Step 2 — parameterised DB readers (`crates/db/src/identity.rs`)
+
+Split `monthly_active_users` into `active_users_in_window(pool, days)` (same query, bound days)
+and a wrapper calling it with `MAU_WINDOW_DAYS`. Add `accounts_total_non_guest(pool)` counting
+non-guest users. `guest_status` keeps the 30-day wrapper: the guest cap is a different decision.
+
+Verify: `cargo check --offline -p concord-db` compiles; `cargo test --offline -p concord-db --lib`
+may be skipped and the skip recorded if the linker deadlocks again.
+
+### Step 3 — TOML loader (`Cargo.toml`, `crates/app/Cargo.toml`, new `crates/app/src/config.rs`)
+
+Add `toml = "0.8"` to workspace dependencies and `toml.workspace = true` to the app crate. The
+crate is already cached in both CARGO_HOMEs.
+
+`config.rs` defines serde-shaped `FileConfig { mode, activity_metric, activity_window_days, tiers:
+[TierFile; 4], hysteresis, overview_card }` with per-field `#[serde(default = "...")]` and
+`#[serde(default)]` on the struct (partial files are deltas). `parse_participation(raw, source)`
+validates: strictly increasing `up_to`, finite non-negative floors, positive window, known mode and
+metric. It returns `Arc<ParticipationState>` or an error naming the offending key, its value and the
+known values. `participation_from_env()` reads `CONCORD_CONFIG`; unset means compiled defaults and
+source `compiled_defaults`; set-but-missing/malformed is a startup refusal.
+
+Verify: app unit tests parse a file that changes `up_to` to `10`, assert the runtime decision at
+`mau = 12` is `Guarded`, and assert bad `mode`/metric/bounds errors name the bad value.
+
+### Step 4 — one reader (`crates/app/src/lib.rs`, `identity.rs`, `feature_votes.rs`, `contributions.rs`)
+
+Add `pub participation: Arc<concord_domain::ParticipationState>` to `AppState` and
+`impl FromRef<AppState> for Arc<ParticipationState>`. In `crates/cli/src/lib.rs`, construct it with
+`concord_app::config::participation_from_env()?`.
+
+Add one helper in `identity.rs`:
+
+```rust
+pub(crate) async fn participation_decision(state: &AppState) -> Result<TierDecision, ApiError> {
+    let input = match state.participation.config().metric {
+        ActivityMetric::MauWindow => concord_db::identity::active_users_in_window(
+            &state.pool, state.participation.config().window_days,
+        ).await.map_err(internal)?,
+        ActivityMetric::AccountsTotal => concord_db::identity::accounts_total_non_guest(&state.pool)
+            .await.map_err(internal)?,
+    };
+    Ok(state.participation.decision(input))
+}
+```
+
+Replace all direct `tier_for_mau(mau)` calls in the interaction gate, `/votes/next`, the feature-vote
+handler and `/guest` with this helper. `/guest` keeps `mau` (guest-cap metric) and adds
+`participation_input`, `activity_metric`, `activity_window_days`, `participation_mode`,
+`guest_floor` and `config_source`. Upgrade the existing source guard test so it fails on a direct
+tier helper in any of the four files and passes only with `participation_decision(` present.
+
+Verify: targeted guard `cargo test --offline -p concord-app --lib the_participation_tier_is_reported_and_enforced`
+→ `1 passed`; then the full app lib suite.
+
+### Step 5 — card flag (`crates/web/Cargo.toml`, `crates/web/src/lib.rs`)
+
+Add `concord-domain` to the web crate. Add a second extractor to `project_overview`:
+`State(participation): State<Arc<ParticipationState>>`. Build the card only when
+`participation.overview_card()` is true; emit `project-vote.js` only with the card, preserving the
+consent → project-vote → rank.js order. The card's placement stays before the detail header.
+
+Verify: `bash -n scripts/gate.sh`, `node --check crates/web/assets/js/*.js`, and the gate UI source
+guard GREEN; `cargo check --offline -p concord-web`.
+
+### Step 6 — tracked example and gate guard (`deploy/participation.toml.example`, `scripts/gate.sh`)
+
+Ship the example file with every default and a comment saying hysteresis is process-local. Add a
+gate clause that fails if a handler still names the removed direct tier helper.
+
+Verify: guard GREEN on the real tree, RED on a copy with a direct helper call inserted; restore.
+
+### Completion gate
+
+- `cargo test --offline -p concord-domain --lib` GREEN.
+- `cargo test --offline -p concord-app --lib` GREEN (expected 25+ tests).
+- Gate source guards GREEN; JS syntax and `bash -n` clean.
+- Live `/api/v1/version` still `3aabe34`; no deploy claimed.
+- Vault note and plan updated in a separate docs commit naming the code commit hash.
