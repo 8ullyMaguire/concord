@@ -111,7 +111,7 @@ impl From<sqlx::Error> for Refused {
 ///
 /// # Errors
 /// `sqlx::Error`.
-pub async fn monthly_active_users(pool: &PgPool) -> Result<i64, sqlx::Error> {
+pub async fn active_users_in_window(pool: &PgPool, days: i64) -> Result<i64, sqlx::Error> {
     sqlx::query_scalar(
         "select count(distinct a.actor_id)::bigint
            from audit_log a
@@ -120,7 +120,28 @@ pub async fn monthly_active_users(pool: &PgPool) -> Result<i64, sqlx::Error> {
             and a.created_at >= now() - ($1 || ' days')::interval
             and coalesce(u.is_guest, false) = false",
     )
-    .bind(MAU_WINDOW_DAYS.to_string())
+    .bind(days.to_string())
+    .fetch_one(pool)
+    .await
+}
+
+/// The guest cap's window, unchanged by the participation config.
+///
+/// # Errors
+/// `sqlx::Error`.
+pub async fn monthly_active_users(pool: &PgPool) -> Result<i64, sqlx::Error> {
+    active_users_in_window(pool, MAU_WINDOW_DAYS).await
+}
+
+/// Every account on the instance, guests excluded. An alternative participation input for small
+/// instances whose audit log is too sparse to distinguish active people.
+///
+/// # Errors
+/// `sqlx::Error`.
+pub async fn accounts_total_non_guest(pool: &PgPool) -> Result<i64, sqlx::Error> {
+    sqlx::query_scalar(
+        "select count(*)::bigint from users where coalesce(is_guest, false) = false",
+    )
     .fetch_one(pool)
     .await
 }

@@ -136,6 +136,18 @@ else
   bad "the project overview lost its arena card mount or engine script"
 fi
 
+# Participation is a config decision, not a per-handler formula. Any handler that re-derives the
+# tier from a MAU count gets a second implementation of the rule; refuse it at gate time.
+if grep -Rq 'tier_for_mau(' crates/app/src/api crates/db/src crates/web/src; then
+  bad "a surface still calls the removed direct tier helper instead of the shared participation decision"
+fi
+for surface in identity.rs feature_votes.rs contributions.rs; do
+  if ! grep -q 'participation_decision(' "crates/app/src/api/$surface"; then
+    bad "$surface does not read the shared participation decision"
+  fi
+done
+echo "ui: participation is read from one configured decision"
+
 # Parsing proves the asset loads, not that the page still keeps the credential where any script can read it. This executes the
 # shipped session.js against a fake browser: a reloaded page must stay signed in without a bearer header, and no code path may
 # put the token back into localStorage. Mutating `store` to write the key again reddens this arm (measured 2026-11-16).

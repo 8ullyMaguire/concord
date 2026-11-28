@@ -26,9 +26,11 @@ use axum::{
     http::HeaderMap,
     response::{Html as HtmlResponse, IntoResponse, Response},
     routing::get,
-    Router,
+    Extension, Router,
 };
 use sqlx::PgPool;
+use concord_domain::ParticipationState;
+use std::sync::Arc;
 
 use crate::html::Html;
 
@@ -463,6 +465,7 @@ async fn adopt(State(db): State<PgPool>, headers: HeaderMap) -> Response {
 ///   own script fetches. Those stay, because they are interactions with numbers, not the identity of the page.
 async fn project_overview(
     State(pool): State<PgPool>,
+    Extension(participation): Extension<Arc<ParticipationState>>,
     Path(slug): Path<String>,
     headers: HeaderMap,
 ) -> Response {
@@ -590,7 +593,19 @@ async fn project_overview(
     .text("Open the full arena")
     .close("a");
     vote.close("section");
-    let vote_card = vote.finish();
+    let vote_card = if participation.overview_card() {
+        vote.finish()
+    } else {
+        String::new()
+    };
+    let project_vote_script = if participation.overview_card() {
+        format!(
+            r#"<script src="{}" defer></script>"#,
+            shell::asset("/assets/js/project-vote.js")
+        )
+    } else {
+        String::new()
+    };
 
     // The control's script is emitted only when the control is: an anonymous reader was "seeing the control" in a probe because the script
     // that wires it was on every page, id and all. A page should not ship the JavaScript for a button it does not render.
@@ -612,7 +627,7 @@ async fn project_overview(
 <script src="{}"></script>
 <script src="{}"></script>
 <script src="{}"></script>
-<script src="{}" defer></script>{}
+{}{}
 "#,
         vote_card,
         header.finish(),
@@ -626,7 +641,7 @@ async fn project_overview(
         // The node-only renderer registers `window.ConcordProjectRender` before the page script calls it.
         shell::asset("/assets/js/project-render.js"),
         shell::asset("/assets/js/project.js"),
-        shell::asset("/assets/js/project-vote.js"),
+        project_vote_script,
         archive_script,
     );
     let description = if project.description.is_empty() {

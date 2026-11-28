@@ -17,6 +17,7 @@ use axum::{
 };
 use serde::Deserialize;
 pub mod api;
+pub mod config;
 
 /// A deliberate defect reachable only by environment variable, so a probe's control does not cost a rebuild.
 ///
@@ -52,6 +53,15 @@ impl axum::extract::FromRef<AppState> for PgPool {
     }
 }
 
+/// The web crate renders the overview card from the same policy the API enforces, without
+/// depending on this crate.
+impl axum::extract::FromRef<AppState> for std::sync::Arc<concord_domain::ParticipationState> {
+    fn from_ref(state: &AppState) -> Self {
+        state.participation.clone()
+    }
+}
+
+
 #[derive(Clone)]
 pub struct AppState {
     pub pool: PgPool,
@@ -60,6 +70,8 @@ pub struct AppState {
     pub embedder: std::sync::Arc<dyn concord_embed::Embedder>,
     /// The per-client budget each route draws from. See `rate.rs` for why the class comes from the route.
     pub rate: std::sync::Arc<polaris_ratelimit::Limiter>,
+    /// The one source of the instance's participation rule. Loaded from TOML at startup.
+    pub participation: std::sync::Arc<concord_domain::ParticipationState>,
 }
 
 /// Read the embedder configuration from the environment, exactly as the deployment sets it.
@@ -223,7 +235,24 @@ pub fn router(state: AppState) -> Router {
         // Above the identity gates and below nothing else: a flood must be refused before it costs a session lookup or a
         // database round trip, and a refusal must not depend on who is calling.
         .layer(axum::middleware::from_fn_with_state(state.clone(), rate::rate_gate))
+        // One extension for every request: the overview page reads the same policy the API gates on,
+        // without a second `State` extractor (axum allows only one) or a second copy of the rule.
+        .layer(axum::middleware::from_fn_with_state(
+            state.participation.clone(),
+            participation_extension,
+        ))
         .with_state(state)
+}
+
+/// Put the shared participation policy on the request so page renderers can read a flag without
+/// depending on the app crate or recomputing the tier.
+async fn participation_extension(
+    State(participation): State<std::sync::Arc<concord_domain::ParticipationState>>,
+    mut request: axum::extract::Request,
+    next: axum::middleware::Next,
+) -> Response {
+    request.extensions_mut().insert(participation);
+    next.run(request).await
 }
 
 /// Any other path: `/api/**` keeps the JSON envelope, while a page URL gets the normal

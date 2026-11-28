@@ -10,6 +10,7 @@ use axum::{
 };
 use polaris_core::ApiError;
 
+use crate::api::identity::participation_decision;
 use crate::{caller_feature, internal, readable_project_segment, AppState};
 
 // ── §5.1: the feature vote (what to build) ──────────────────────────────────────────────────────────────────────
@@ -61,16 +62,13 @@ async fn cast_feature_vote(
             let guest = concord_db::identity::is_guest(&state.pool, user.id)
                 .await
                 .map_err(internal)?;
-            let mau = concord_db::identity::monthly_active_users(&state.pool)
-                .await
-                .map_err(internal)?;
-            let tier = concord_domain::tier_for_mau(mau);
-            if guest && !tier.guest_can_vote() {
+            let decision = participation_decision(&state).await?;
+            if guest && decision.enforce && !decision.guests_allowed {
                 return Err(ApiError::forbidden(
                     "this instance has grown; arena voting now needs an account".to_string(),
                 ));
             }
-            tier.guest_weight_floor()
+            decision.guest_floor
         },
     )
     .await

@@ -12,6 +12,7 @@ use polaris_core::ApiError;
 use serde::Deserialize;
 use serde_json::Value;
 
+use crate::api::identity::participation_decision;
 use crate::{internal, readable_project_segment, AppState};
 
 // ── The contribution feed, and the two reads under it ────────────────────────────────────────────────────────────
@@ -79,10 +80,8 @@ async fn next_vote_pair(
     let guest = concord_db::identity::is_guest(&state.pool, user.id)
         .await
         .map_err(internal)?;
-    let mau = concord_db::identity::monthly_active_users(&state.pool)
-        .await
-        .map_err(internal)?;
-    if guest && !concord_domain::tier_for_mau(mau).guest_can_vote() {
+    let decision = participation_decision(&state).await?;
+    if guest && decision.enforce && !decision.guests_allowed {
         return Err(ApiError::forbidden(
             "this instance has grown; arena voting now needs an account",
         ));

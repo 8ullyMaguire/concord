@@ -242,6 +242,7 @@ pub fn tier_from_index(index: usize) -> ParticipationTier {
 /// The resolved decision one request acts on.
 #[derive(Debug, Clone, Copy)]
 pub struct TierDecision {
+    pub input: i64,
     pub tier: ParticipationTier,
     pub guests_allowed: bool,
     pub guest_floor: Option<f64>,
@@ -297,6 +298,7 @@ impl ParticipationState {
         let tier = tier_from_index(raw);
         if self.config.mode == ParticipationMode::Legacy {
             return TierDecision {
+                input,
                 tier,
                 guests_allowed: true,
                 guest_floor: None,
@@ -338,6 +340,7 @@ impl ParticipationState {
         };
         let rule = self.config.tiers[chosen.index()];
         TierDecision {
+            input,
             tier: chosen,
             guests_allowed: rule.guests_allowed,
             guest_floor: rule.guest_floor,

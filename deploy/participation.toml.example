@@ -1,0 +1,36 @@
+# Concord participation policy. Copy to the path named by CONCORD_CONFIG and restart the service.
+# Unset CONCORD_CONFIG means these compiled defaults with config_source = "compiled_defaults".
+# A set-but-missing or invalid file refuses startup, naming the key and the path.
+
+mode = "graduated"          # "graduated" or "legacy"; legacy restores pre-feature behaviour
+activity_metric = "mau_window" # "mau_window" or "accounts_total"
+activity_window_days = 30   # affects the tier input only; the guest cap keeps its own 30 days
+overview_card = true        # emit the arena pair on a project's overview
+
+# Inclusive upper bounds on the activity input. Must strictly increase.
+# guests_allowed and guest_floor are per-tier, not global. A floor is applied after the
+# account-age gate, only to guests, and never above the project's charter cap.
+[tiers.open]
+up_to = 25
+guests_allowed = true
+guest_floor = 1.0
+
+[tiers.guarded]
+up_to = 100
+guests_allowed = true
+guest_floor = 0.5
+
+[tiers.established]
+up_to = 500
+guests_allowed = false
+
+[tiers.mature]
+up_to = 9223372036854775807
+guests_allowed = false
+
+# A stricter tier is entered immediately. Leaving it needs `samples` consecutive readings
+# at least `drop` tiers below it. With drop = 0 the behaviour is immediate in both directions.
+# This state is process-local: a restart resets the current tier.
+[hysteresis]
+drop = 0
+samples = 1

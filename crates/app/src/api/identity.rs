@@ -153,28 +153,36 @@ mod credential_tests {
         let pairs = include_str!("contributions.rs");
         let weight = include_str!("../../../db/src/voteweight.rs");
         assert!(
-            identity.contains("\"participation_tier\": tier.as_str()"),
+            identity.contains("\"participation_tier\": decision.tier.as_str()"),
             "/api/v1/guest must report the tier the handlers enforce"
         );
         assert!(
-            identity.contains("\"guest_can_vote\": tier.guest_can_vote()"),
+            identity.contains("\"guest_can_vote\": decision.enforce && decision.guests_allowed"),
             "/api/v1/guest must say what a visitor may do"
         );
         assert!(
-            identity.contains("let tier = concord_domain::tier_for_mau(status.mau);"),
-            "the interaction gate must derive the tier from the same MAU it already reads"
+            identity.contains("\"participation_input\": decision.input"),
+            "the status payload must expose the number that chose the branch"
         );
+        // Build the forbidden name at runtime so this guard's own source does not match it.
+        let forbidden_helper = format!("tier_for_mau{}", "(");
+        for (name, source) in [
+            ("identity.rs", identity),
+            ("feature_votes.rs", votes),
+            ("contributions.rs", pairs),
+        ] {
+            assert!(
+                source.contains("participation_decision("),
+                "{name} must read the one shared participation decision"
+            );
+            assert!(
+                !source.contains(&forbidden_helper),
+                "{name} still re-derives the tier instead of reading the config"
+            );
+        }
         assert!(
-            votes.contains("tier_for_mau(mau)"),
-            "the vote handler must enforce a tier"
-        );
-        assert!(
-            votes.contains("tier.guest_weight_floor()"),
-            "the vote handler must pass the tier's floor, never a client number"
-        );
-        assert!(
-            pairs.contains("tier_for_mau(mau)"),
-            "the pair reader must not offer a comparison the vote would refuse"
+            votes.contains("decision.guest_floor"),
+            "the vote handler must pass the configured floor, never a client number"
         );
         assert!(
             weight.contains("apply_guest_weight_floor("),
@@ -199,6 +207,26 @@ pub(crate) async fn acting_user(
         })
 }
 
+/// The one participation reader. Every handler asks this; no caller recomputes the metric, the
+/// ladder or the floor, so a config edit changes one decision instead of four surfaces.
+pub(crate) async fn participation_decision(
+    state: &AppState,
+) -> Result<concord_domain::TierDecision, ApiError> {
+    let config = state.participation.config();
+    let input = match config.metric {
+        concord_domain::ActivityMetric::MauWindow => {
+            concord_db::identity::active_users_in_window(&state.pool, config.window_days)
+                .await
+                .map_err(internal)?
+        }
+        concord_domain::ActivityMetric::AccountsTotal => {
+            concord_db::identity::accounts_total_non_guest(&state.pool)
+                .await
+                .map_err(internal)?
+        }
+    };
+    Ok(state.participation.decision(input))
+}
 
 /// The reference's error body shape, restored at the boundary.
 ///
@@ -431,8 +459,11 @@ pub(crate) async fn interaction_gate(
     match concord_db::identity::guest_status(&state.pool, limit).await {
         Ok(status) if status.allowed => {
             use axum::response::IntoResponse;
-            let tier = concord_domain::tier_for_mau(status.mau);
-            if !tier.guest_can_vote() {
+            let decision = match participation_decision(&state).await {
+                Ok(decision) => decision,
+                Err(error) => return error.into_response(),
+            };
+            if decision.enforce && !decision.guests_allowed {
                 return ApiError::forbidden(
                     "this instance has grown; arena participation now needs an account",
                 )
@@ -474,12 +505,19 @@ pub(crate) async fn guest_status_handler(
         .await
         .map_err(internal)?;
     let version = concord_db::identity::GuestStatus::consent_version_from_env();
-    let tier = concord_domain::tier_for_mau(status.mau);
+    let decision = participation_decision(&state).await?;
+    let config = state.participation.config();
     Ok(Json(serde_json::json!({
         "allowed": status.allowed,
         "mau": status.mau,
-        "participation_tier": tier.as_str(),
-        "guest_can_vote": tier.guest_can_vote(),
+        "participation_tier": decision.tier.as_str(),
+        "guest_can_vote": decision.enforce && decision.guests_allowed,
+        "guest_floor": decision.guest_floor,
+        "participation_mode": config.mode.as_str(),
+        "participation_input": decision.input,
+        "activity_metric": config.metric.as_str(),
+        "activity_window_days": config.window_days,
+        "config_source": state.participation.source(),
         "limit": status.limit,
         "window_days": status.window_days,
         "guests": status.guests,
