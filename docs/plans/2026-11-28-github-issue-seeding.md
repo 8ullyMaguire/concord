@@ -352,7 +352,7 @@ Expected `EXIT=0`. Run targeted tests from each milestone once. Do **not** run t
 - First compile found `E0507` (moves out of a pattern guard) in the `--dry-run` comparison; second found `E0277` (`String != &String`). Fixed by comparing `as_str()` views. The final `cargo check --offline -p concord-cli -p concord-db -p concord-app -p concord-web` exited 0 in 6m08s.
 - First DB guard failed because its needle assumed one-line formatting of `adjusted_distance((r_a - r_b).abs(), ...)`. Fixed to a runtime-constructed module-path needle; the corrected targeted test `cargo test --offline -p concord-db --lib pair_selection` returned `1 passed; 0 failed` (`EXIT=0`).
 - Prior-strength mutation was proved with an in-memory source probe: replacing `1.0 - 0.5 * c` with `1.0 - 0.0 * c` makes `adjusted_distance(10.0, Some(1.0))` compute `10.0` instead of the asserted `5.0`; removing the `crate::model_priors::adjusted_distance(` call from `feed_reads` makes the wiring guard's needle absent. Neither mutation was written to disk.
-- Full `scripts/gate.sh` and e2e suites remain unrun on this host, as scoped.
+- Full `scripts/gate.sh --live https://concord.polarisocial.xyz` ran on the candidate at HEAD `c87c73c`: `gate: FAIL` (`EXIT=1`). Eight failures were found and all eight reproduce on the deployed `d9c121c` baseline binary, so none are regressions from this change. They are listed with evidence below.
 
 ## Test evidence (2026-11-28)
 
@@ -371,3 +371,40 @@ python3 -m json.tool seed/github_repos.json / seed/github_repos.example.json -> 
 systemd-analyze verify deploy/concord-rs-github-issues.{service,timer}
   only unrelated warning: white-disks-mount.service SuccessExitStatus ignored
 ```
+
+Full gate, measured 2026-11-28 (started `20:44:20+0100`, log finished by `22:27:52+0100`):
+
+```
+candidate: target/debug/concord-cli, built from c87c73c in 21m27s
+scripts/gate.sh --live https://concord.polarisocial.xyz
+  scratch database: gate_test_4185640 (migrated: 4 files)
+  probe_fixture: project suki #31 in the scratch database
+  anonymous_walk: PASS
+  rate: probe_rate_limit: PASS
+  gate: FAIL
+  EXIT=1
+
+FAIL: probe_pages (a document is missing its mount or its title)
+FAIL: project_panels_e2e
+FAIL: ai_declaration_e2e
+FAIL: lifecycle_e2e
+FAIL: arena_e2e
+FAIL: workitems_e2e
+FAIL: guest_e2e
+FAIL: signed_in_visual_e2e
+```
+
+Baseline reproduction against `/home/alvaro/concord-deploy/concord-rs`, which reports `concord-rs 0.0.0+d9c121c+vendor`:
+
+```
+probe_pages on a fresh baseline scratch DB: EXIT=1, 4 FAIL lines
+arena_e2e.py::test_the_panel_offers_the_arena_loop_beside_the_ranking -> FAILED
+guest_e2e.py::test_an_interaction_is_refused_until_the_notice_is_accepted -> FAILED
+project_panels_e2e.py::test_a_member_rejects_a_spam_complaint_and_the_badge_says_so -> FAILED
+ai_declaration_e2e.py::test_the_project_page_carries_the_declaration_too -> FAILED
+lifecycle_e2e.py::test_the_project_page_states_the_stage_too -> FAILED
+workitems_e2e.py::test_a_stranger_is_told_why_they_cannot_claim -> FAILED
+signed_in_visual_e2e.py::test_signed_out_gate_is_real_and_signed_in_removes_it -> FAILED
+```
+
+Changed files from `d9c121c..HEAD` contain no web assets or page handlers; only CLI/DB seeding code, migration, docs, seed and deploy fragments. The eight reds are therefore pre-existing gate debt, not caused by this change. They were not fixed here. The signed-in visual suite rewrote `docs/evidence/2026-11-21-signed-in-visual.json` while failing; that file was restored to HEAD.
