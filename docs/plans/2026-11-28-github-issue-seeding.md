@@ -161,7 +161,7 @@ The store module has no unit-test DB in `--lib`; prove this by the end-to-end re
 
 ## M4 — Allowlist, CLI verb, report
 
-Tracked `seed/github_repos.json` starts as `[]` (empty means unconfigured). `seed/github_repos.example.json` shows one entry. `seed/README.md` records the 10-repo/100-issue caps and "no private repos".
+Tracked `seed/github_repos.json` starts as `[]` (empty means unconfigured). `seed/github_repos.example.json` shows one `{ "project": "ascend", "repo": "owner/repo" }` object; `seed/README.md` records the mapping and the 10-repo/100-issue caps. Each entry names the Concord project that receives the issues.
 
 In `crates/cli/src/github_issues.rs`:
 
@@ -189,6 +189,8 @@ CLI dispatch in `crates/cli/src/lib.rs`:
 ```
 
 `run` reads `args.value("file").unwrap_or("seed/github_repos.json")`, honours `--dry-run`, `--repo`, `--limit`, maps `FetchError::RateLimited` to `deferred`, other errors to `failed`, open issues to `status="draft"` and closed to `status="done"`, and prints one `Report` line. An empty allowlist returns `skipped=1` with no writes.
+
+Correction found during implementation: `feed_reads::COMPARABLE` includes `draft`, so open imports do enter the arena pool. That is desired — imported issues are the initial comparison candidates. `done` is outside the comparable set.
 
 Verify with the fake forge and a temporary database (or against a copied database): first run `new=N`, second `new=0 unchanged=N`. Expected command:
 
@@ -344,4 +346,28 @@ Expected `EXIT=0`. Run targeted tests from each milestone once. Do **not** run t
 
 ## Deviations
 
-_(none yet; add with the command that forced each deviation)_
+- M1 mutation (`#` → `:` in `public_id`) was proved with a source-contract probe, not a second compiled test: another host build kept the rustc arm stalled at 0% CPU, so the mutation arm was stopped explicitly and the constant restored. The compiled GREEN for all four `github_issues` tests is real (`4 passed; 0 failed`).
+- M1 plan used an array of strings for the allowlist; implementation uses `{project, repo}` objects because the CLI must know which Concord project receives the issues. Spec, plan, seed example and vault note were corrected before the fetch code shipped.
+- Plan said imported `draft` issues would stay out of the arena. Source inspection found `feed_reads::COMPARABLE` includes `draft`; open imports deliberately enter the arena. Spec, plan and vault note corrected; closed issues use `done`, which is outside the comparable set.
+- First compile found `E0507` (moves out of a pattern guard) in the `--dry-run` comparison; second found `E0277` (`String != &String`). Fixed by comparing `as_str()` views. The final `cargo check --offline -p concord-cli -p concord-db -p concord-app -p concord-web` exited 0 in 6m08s.
+- First DB guard failed because its needle assumed one-line formatting of `adjusted_distance((r_a - r_b).abs(), ...)`. Fixed to a runtime-constructed module-path needle; the corrected targeted test `cargo test --offline -p concord-db --lib pair_selection` returned `1 passed; 0 failed` (`EXIT=0`).
+- Prior-strength mutation was proved with an in-memory source probe: replacing `1.0 - 0.5 * c` with `1.0 - 0.0 * c` makes `adjusted_distance(10.0, Some(1.0))` compute `10.0` instead of the asserted `5.0`; removing the `crate::model_priors::adjusted_distance(` call from `feed_reads` makes the wiring guard's needle absent. Neither mutation was written to disk.
+- Full `scripts/gate.sh` and e2e suites remain unrun on this host, as scoped.
+
+## Test evidence (2026-11-28)
+
+```
+cargo check --offline -p concord-cli -p concord-db -p concord-app -p concord-web
+  Finished `dev` profile [unoptimized + debuginfo] target(s) in 6m 08s
+  EXIT=0
+
+cargo test --offline -p concord-cli --lib github_issues    -> 4 passed; 0 failed
+cargo test --offline -p concord-cli --lib issue_           -> 3 passed; 0 failed
+cargo test --offline -p concord-cli --lib model_priors     -> 3 passed; 0 failed
+cargo test --offline -p concord-db   --lib model_priors     -> 3 passed; 0 failed
+cargo test --offline -p concord-db   --lib pair_selection   -> 1 passed; 0 failed
+
+python3 -m json.tool seed/github_repos.json / seed/github_repos.example.json -> OK
+systemd-analyze verify deploy/concord-rs-github-issues.{service,timer}
+  only unrelated warning: white-disks-mount.service SuccessExitStatus ignored
+```

@@ -35,13 +35,13 @@ These are binding before any fetch code:
 
 | Bound | Value |
 |---|---|
-| Source universe | Checked-in `seed/github_repos.json` allowlist of `owner/repo` strings. Empty list means "nothing configured", not "search everything". |
+| Source universe | Checked-in `seed/github_repos.json` allowlist of `{project, repo}` objects. Empty list means "nothing configured", not "search everything". |
 | Pilot size | One repository, at most 20 open issues, explicit `--repo owner/repo --limit 20`. |
 | Full cap | At most 10 repositories and 100 issues per repository per run. |
 | Shortfall rule | When a cap stops the run, report `cap_reached=<n>` explicitly. Never silently widen the allowlist or the cap. |
 | Private-data boundary | Public open issues only. No comments, no private repos, no issue authors' emails; store title, body, HTML URL, issue number and sync time. |
 
-An issue is mirrored as a `features` row with `status='draft'` so it does not enter the arena until a human promotes it. Imported rows get `origin='import.github'` and a dedicated system author (`username='system.github'`, `trust_level=0`, no guest flag). No audit row that would make the import look like a human `create_feature`.
+An issue is mirrored as a `features` row with `status='draft'` when open and `status='done'` when closed. In this codebase `draft` **is** in `feed_reads::COMPARABLE`, so open imports deliberately join the same arena pool as other candidates; that is how they provide initial comparisons. `done` is outside the comparable set. Imported rows get `origin='import.github'` and a dedicated system author (`username='system.github'`, `trust_level=0`, no guest flag). No audit row that would make the import look like a human `create_feature`.
 
 ## Weekly sync
 
