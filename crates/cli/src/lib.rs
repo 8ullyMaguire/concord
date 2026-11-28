@@ -20,6 +20,7 @@
 //!   from a process that reported success.
 
 pub mod forge;
+pub mod github_issues;
 
 use std::net::SocketAddr;
 
