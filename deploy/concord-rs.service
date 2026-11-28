@@ -16,6 +16,9 @@ Environment=CONCORD_BASE_URL=https://concord.polarisocial.xyz
 Environment=CONCORD_EMBED_URL=http://127.0.0.1:11434
 Environment=CONCORD_EMBED_MODEL=nomic-embed-text:latest
 Environment=CONCORD_EMBED_TIMEOUT_MS=8000
+# The one instance participation policy file. Installed from deploy/participation.toml.example;
+# an unset value uses compiled defaults and says so in /api/v1/guest's config_source field.
+Environment=CONCORD_CONFIG=/home/alvaro/.config/concord/participation.toml
 EnvironmentFile=-/home/alvaro/.config/concord/forge-webhook.env
 WorkingDirectory=/home/alvaro/concord-deploy
 Restart=always
