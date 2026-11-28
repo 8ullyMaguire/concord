@@ -408,3 +408,5 @@ signed_in_visual_e2e.py::test_signed_out_gate_is_real_and_signed_in_removes_it -
 ```
 
 Changed files from `d9c121c..HEAD` contain no web assets or page handlers; only CLI/DB seeding code, migration, docs, seed and deploy fragments. The eight reds are therefore pre-existing gate debt, not caused by this change. They were not fixed here. The signed-in visual suite rewrote `docs/evidence/2026-11-21-signed-in-visual.json` while failing; that file was restored to HEAD.
+
+Ninth actionable finding, not counted by the gate: `scripts/parity/probe_claim_button.py` printed `VERDICT: the button did not reach the 403 branch` at log line 523, but produced no `FAIL:` line because the script has no nonzero exit on that verdict. The same verdict and `EXIT=0` reproduce against the deployed `d9c121c` binary (`/tmp/baseline-claim-probe.log`). This is a gate hole plus pre-existing claim-button debt; it needs a separate fix so the verdict can fail `scripts/gate.sh`.
