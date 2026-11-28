@@ -6,6 +6,7 @@
 pub use concord_ranking::lifecycle::{stage, Signals, Verdict};
 
 use concord_governance::ConsensusCounts;
+use std::sync::Mutex;
 
 /// Why a project may not be adopted. The strings live with the rule so the API and the tests cannot invent different
 /// reasons for the same refusal.
@@ -70,10 +71,121 @@ pub fn tally_counts(positions: &[&str], open_objections: i64, eligible: i64) -> 
     counts
 }
 
-/// How open this instance is, from its 30-day distinct non-guest account count.
-///
-/// The count is the one `concord_db::identity::monthly_active_users` already computes; this rule is
-/// deliberately pure so the boundary can be tested without a database and every reader agrees.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ParticipationMode {
+    Graduated,
+    Legacy,
+}
+
+impl ParticipationMode {
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Graduated => "graduated",
+            Self::Legacy => "legacy",
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ActivityMetric {
+    MauWindow,
+    AccountsTotal,
+}
+
+impl ActivityMetric {
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::MauWindow => "mau_window",
+            Self::AccountsTotal => "accounts_total",
+        }
+    }
+}
+
+/// One tier's rule. Every field is instance data; none of it is recomputed at a call site.
+#[derive(Debug, Clone, Copy)]
+pub struct TierRule {
+    /// Inclusive upper bound on the activity input.
+    pub up_to: i64,
+    /// Whether a guest may enter the arena while this tier is active.
+    pub guests_allowed: bool,
+    /// A floor applied after the age gate, never a bonus and never for accounts.
+    pub guest_floor: Option<f64>,
+}
+
+#[derive(Debug, Clone, Copy)]
+pub struct Hysteresis {
+    /// How many tier levels below the current one count as a leave signal. Zero means immediate.
+    pub drop: u8,
+    /// Consecutive leave readings required before adopting the looser tier.
+    pub samples: u8,
+}
+
+/// The whole instance policy. Loaded once at startup, never re-derived by a surface.
+#[derive(Debug, Clone)]
+pub struct ParticipationConfig {
+    pub mode: ParticipationMode,
+    pub metric: ActivityMetric,
+    pub window_days: i64,
+    pub tiers: [TierRule; 4],
+    pub hysteresis: Hysteresis,
+    pub overview_card: bool,
+}
+
+impl Default for ParticipationConfig {
+    fn default() -> Self {
+        Self {
+            mode: ParticipationMode::Graduated,
+            metric: ActivityMetric::MauWindow,
+            window_days: 30,
+            tiers: [
+                TierRule { up_to: 25, guests_allowed: true, guest_floor: Some(1.0) },
+                TierRule { up_to: 100, guests_allowed: true, guest_floor: Some(0.5) },
+                TierRule { up_to: 500, guests_allowed: false, guest_floor: None },
+                TierRule { up_to: i64::MAX, guests_allowed: false, guest_floor: None },
+            ],
+            hysteresis: Hysteresis { drop: 0, samples: 1 },
+            overview_card: true,
+        }
+    }
+}
+
+impl ParticipationConfig {
+    /// Refuse an impossible policy at load time, naming the invariant that failed.
+    pub fn validate(&self) -> Result<(), String> {
+        if self.window_days <= 0 {
+            return Err(format!(
+                "activity_window_days must be positive, got {}",
+                self.window_days
+            ));
+        }
+        for pair in self.tiers.windows(2) {
+            if pair[0].up_to >= pair[1].up_to {
+                return Err(format!(
+                    "tier upper bounds must strictly increase, got {} then {}",
+                    pair[0].up_to, pair[1].up_to
+                ));
+            }
+        }
+        for (index, tier) in self.tiers.iter().enumerate() {
+            if let Some(floor) = tier.guest_floor {
+                if !floor.is_finite() || floor < 0.0 {
+                    return Err(format!(
+                        "tier {index} guest_floor must be finite and non-negative, got {floor}"
+                    ));
+                }
+            }
+        }
+        if self.hysteresis.samples == 0 {
+            return Err("hysteresis.samples must be at least 1".to_string());
+        }
+        Ok(())
+    }
+}
+
+/// How open this instance is. The tier is a named index into the configured rules, so its meaning
+/// cannot be hardcoded at a call site.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ParticipationTier {
     Open,
@@ -95,29 +207,142 @@ impl ParticipationTier {
     }
 
     #[must_use]
-    pub const fn guest_can_vote(self) -> bool {
-        matches!(self, Self::Open | Self::Guarded)
+    pub const fn index(self) -> usize {
+        match self {
+            Self::Open => 0,
+            Self::Guarded => 1,
+            Self::Established => 2,
+            Self::Mature => 3,
+        }
     }
 
-    /// A floor, never a bonus: `None` means the account age gate applies unchanged.
     #[must_use]
-    pub const fn guest_weight_floor(self) -> Option<f64> {
-        match self {
-            Self::Open => Some(1.0),
-            Self::Guarded => Some(0.5),
-            Self::Established | Self::Mature => None,
+    pub const fn from_index(index: usize) -> Self {
+        match index {
+            0 => Self::Open,
+            1 => Self::Guarded,
+            2 => Self::Established,
+            _ => Self::Mature,
         }
     }
 }
 
-/// Map a MAU count to the tier that governs participation on this instance.
+/// The single mapping from activity input to tier. Every reader calls this through the state.
 #[must_use]
-pub fn tier_for_mau(mau: i64) -> ParticipationTier {
-    match mau.max(0) {
-        0..=25 => ParticipationTier::Open,
-        26..=100 => ParticipationTier::Guarded,
-        101..=500 => ParticipationTier::Established,
-        _ => ParticipationTier::Mature,
+pub fn tier_index_for(input: i64, tiers: &[TierRule; 4]) -> usize {
+    let input = input.max(0); // impossible negative input clamps down, never panics
+    tiers.iter().position(|rule| input <= rule.up_to).unwrap_or(3)
+}
+
+#[must_use]
+pub fn tier_from_index(index: usize) -> ParticipationTier {
+    ParticipationTier::from_index(index)
+}
+
+/// The resolved decision one request acts on.
+#[derive(Debug, Clone, Copy)]
+pub struct TierDecision {
+    pub tier: ParticipationTier,
+    pub guests_allowed: bool,
+    pub guest_floor: Option<f64>,
+    /// Legacy mode reports a tier for observability but refuses nothing.
+    pub enforce: bool,
+}
+
+/// Config plus process-local hysteresis state. A restart resets the current tier, which is the
+/// documented cost of keeping the rule in the lowest crate.
+#[derive(Debug)]
+pub struct ParticipationState {
+    config: ParticipationConfig,
+    source: String,
+    current: Mutex<(Option<ParticipationTier>, u8)>,
+}
+
+impl Default for ParticipationState {
+    fn default() -> Self {
+        Self::new(ParticipationConfig::default(), "compiled_defaults")
+    }
+}
+
+impl ParticipationState {
+    #[must_use]
+    pub fn new(config: ParticipationConfig, source: impl Into<String>) -> Self {
+        Self {
+            config,
+            source: source.into(),
+            current: Mutex::new((None, 0)),
+        }
+    }
+
+    #[must_use]
+    pub fn config(&self) -> &ParticipationConfig {
+        &self.config
+    }
+
+    #[must_use]
+    pub fn source(&self) -> &str {
+        &self.source
+    }
+
+    #[must_use]
+    pub fn overview_card(&self) -> bool {
+        self.config.overview_card
+    }
+
+    /// Stricter tiers are entered immediately; leaving one needs a consecutive run of readings
+    /// far enough below it. A poisoned mutex is recovered, never allowed to become a refusal.
+    #[must_use]
+    pub fn decision(&self, input: i64) -> TierDecision {
+        let raw = tier_index_for(input, &self.config.tiers);
+        let tier = tier_from_index(raw);
+        if self.config.mode == ParticipationMode::Legacy {
+            return TierDecision {
+                tier,
+                guests_allowed: true,
+                guest_floor: None,
+                enforce: false,
+            };
+        }
+        let mut current = self
+            .current
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let chosen = match current.0 {
+            None => {
+                current.0 = Some(tier);
+                current.1 = 0;
+                tier
+            }
+            Some(previous) => {
+                let previous_index = previous.index();
+                if raw > previous_index {
+                    current.0 = Some(tier);
+                    current.1 = 0;
+                    tier
+                } else if raw < previous_index
+                    && previous_index - raw >= usize::from(self.config.hysteresis.drop)
+                {
+                    current.1 += 1;
+                    if current.1 >= self.config.hysteresis.samples.max(1) {
+                        current.0 = Some(tier);
+                        current.1 = 0;
+                        tier
+                    } else {
+                        previous
+                    }
+                } else {
+                    current.1 = 0;
+                    previous
+                }
+            }
+        };
+        let rule = self.config.tiers[chosen.index()];
+        TierDecision {
+            tier: chosen,
+            guests_allowed: rule.guests_allowed,
+            guest_floor: rule.guest_floor,
+            enforce: true,
+        }
     }
 }
 
@@ -137,6 +362,7 @@ pub fn apply_guest_weight_floor(weight: f64, guest: bool, floor: Option<f64>, ca
 mod tests {
     #[test]
     fn participation_tiers_have_no_gaps_at_the_boundaries() {
+        let config = ParticipationConfig::default();
         for (mau, expected) in [
             (0, ParticipationTier::Open),
             (25, ParticipationTier::Open),
@@ -147,7 +373,8 @@ mod tests {
             (501, ParticipationTier::Mature),
             (-1, ParticipationTier::Open), // impossible input clamps down, never panics
         ] {
-            assert_eq!(tier_for_mau(mau), expected, "mau {mau}");
+            let tier = tier_from_index(tier_index_for(mau, &config.tiers));
+            assert_eq!(tier, expected, "mau {mau}");
         }
     }
 
@@ -164,12 +391,53 @@ mod tests {
 
     #[test]
     fn only_open_tiers_let_a_guest_vote_and_only_they_have_a_floor() {
-        assert!(tier_for_mau(12).guest_can_vote());
-        assert_eq!(tier_for_mau(12).guest_weight_floor(), Some(1.0));
-        assert_eq!(tier_for_mau(60).guest_weight_floor(), Some(0.5));
-        assert!(!tier_for_mau(101).guest_can_vote());
-        assert_eq!(tier_for_mau(101).guest_weight_floor(), None);
-        assert_eq!(tier_for_mau(12).as_str(), "open");
+        let state = ParticipationState::default();
+        let open = state.decision(12);
+        let guarded = state.decision(60);
+        let established = state.decision(101);
+        assert!(open.guests_allowed);
+        assert_eq!(open.guest_floor, Some(1.0));
+        assert!(guarded.guests_allowed);
+        assert_eq!(guarded.guest_floor, Some(0.5));
+        assert!(!established.guests_allowed);
+        assert_eq!(established.guest_floor, None);
+        assert_eq!(open.tier.as_str(), "open");
+    }
+
+    #[test]
+    fn legacy_mode_removes_refusals_and_floors() {
+        let mut config = ParticipationConfig::default();
+        config.mode = ParticipationMode::Legacy;
+        let state = ParticipationState::new(config, "test");
+        let decision = state.decision(900);
+        assert!(decision.guests_allowed);
+        assert_eq!(decision.guest_floor, None);
+        assert!(!decision.enforce);
+    }
+
+    #[test]
+    fn hysteresis_holds_a_stricter_tier_until_enough_low_readings() {
+        let mut config = ParticipationConfig::default();
+        config.hysteresis = Hysteresis { drop: 1, samples: 2 };
+        let state = ParticipationState::new(config, "test");
+        assert_eq!(state.decision(120).tier, ParticipationTier::Established);
+        // One level down and one reading is not enough to leave.
+        assert_eq!(state.decision(60).tier, ParticipationTier::Established);
+        assert_eq!(state.decision(60).tier, ParticipationTier::Guarded);
+    }
+
+    #[test]
+    fn config_validation_refuses_impossible_policies() {
+        let mut config = ParticipationConfig::default();
+        config.tiers[0].up_to = 100; // equal to the next bound
+        assert!(config.validate().is_err());
+        let mut config = ParticipationConfig::default();
+        config.tiers[0].guest_floor = Some(-1.0);
+        assert!(config.validate().is_err());
+        let mut config = ParticipationConfig::default();
+        config.window_days = 0;
+        assert!(config.validate().is_err());
+        assert!(ParticipationConfig::default().validate().is_ok());
     }
 
     use super::*;
