@@ -556,3 +556,15 @@ Verify: guard GREEN on the real tree, RED on a copy with a direct helper call in
 - Gate source guards GREEN; JS syntax and `bash -n` clean.
 - Live `/api/v1/version` still `3aabe34`; no deploy claimed.
 - Vault note and plan updated in a separate docs commit naming the code commit hash.
+
+### Execution log — milestone 2
+
+- Commit `d0ed678` — spec amendment, plan and ADR `0019` written before code. Owner answers from `clarify`: legacy restores pre-feature behaviour, tracked TOML file read at startup, per-instance only, graduated defaults on.
+- Commit `17c492e` — domain config, tier rules, legacy mode and process-local hysteresis. Domain suite went to 9/9 GREEN.
+- RED before GREEN on the app reader: the source guard first failed with `identity.rs still re-derives the tier instead of reading the config`; the guard itself then matched its own literal and was changed to build the forbidden name at runtime. Final guard GREEN.
+- Deviation from the plan's draft: an array of four TOML tables could not express `[tiers.open]`, so `FileConfig.tiers` became a named `TiersFile` with four fields. The shipped example and config tests were changed in the same pass; a test now parses `deploy/participation.toml.example` itself.
+- Deviation from the plan's draft: axum permits one `State` extractor per handler, so `project_overview` takes `Extension<Arc<ParticipationState>>` added by an app-layer middleware instead of a second `State`. The card flag and the vote refusals still read the same object.
+- Compile: `cargo check --offline -p concord-app -p concord-web -p concord-cli` finished `dev` profile in 11m 52s, `EXIT=0`, after fixing two genuine errors (two `State` extractors; an 11-placeholder format string with 10 arguments).
+- Mutation proofs: default bound `25 → 24` reddened `participation_tiers_have_no_gaps_at_the_boundaries` with `left: Guarded, right: Open` at `mau 25`; removing `.max(floor)` reddened the floor test with `left: 0.0, right: 1.0`; inserting a direct helper call reddened the gate grep with `GATE RED: direct tier helper detected`. All three mutants were restored byte-identically.
+- Final verification: `cargo test --offline -p concord-app --lib` → `30 passed; 0 failed`; `cargo test --offline -p concord-domain --lib` → `9 passed; 0 failed`; `bash -n scripts/gate.sh` OK; all JS assets pass `node --check`; gate reader grep GREEN.
+- Commit `637d09e` — the implementation. No deploy. Live `/api/v1/version` remains `concord-rs 0.0.0+3aabe34+vendor`. The suki drain timers stopped during the rebuild were restarted afterward.
