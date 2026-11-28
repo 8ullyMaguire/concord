@@ -581,3 +581,10 @@ Verify: guard GREEN on the real tree, RED on a copy with a direct helper call in
 - Verified loopback AND public `/api/v1/version`: both `concord-rs 0.0.0+d9c121c+vendor`, not `3aabe34`. `/api/v1/guest` reported `participation_mode=graduated`, `participation_tier=open`, `guest_can_vote=true`, `guest_floor=1.0`, `participation_input=12`, `activity_metric=mau_window`, `activity_window_days=30`, `config_source=/home/alvaro/.config/concord/participation.toml`.
 - Browser walk on the public hostname with cache-busting query: card present at y=228 (1440×900) and y=471 (390×844), heading `Which feature matters most?`, link `/projects/ascend/rank`, `project-vote.js` present with `defer=true`, no horizontal scroll, zero page errors. Mount text was `Accept the cookie notice to compare features here.` — the consent gate still precedes `rank.js`, as designed. No vote was cast and no guest identity was minted by the walk.
 - Full `scripts/gate.sh` and e2e suites still not run. Deploy is live; no rollback was used.
+
+### Execution log — live guest-vote proof, 2026-11-28
+
+- Public probe from outside the host, with a fresh cookie jar: `POST /api/v1/consent` → 200 (`{"consent":"1","ok":true}`, cookie present in jar); `POST /api/v1/guest` → 201 (guest user id 2284).
+- With only the guest bearer token and consent cookie: `GET /api/v1/projects/ascend/votes/next` → 200, features 1407 and 1408; `POST /api/v1/projects/ascend/features/1407/vote` with `{"a":0,"b":1408,"outcome":"a"}` → 200, `{"vote":{"id":304,"outcome":"a","weight":1.0}}`. Weight 1.0 is the guest floor, not the near-zero age-gated weight of milestone 0.
+- DB counts before the probe: guests 31, pairwise_votes 2, users 157. After: guests 32, votes 3, users 158. Cleanup deleted the probe's rows from `pairwise_votes`, `api_tokens`, `members`, `audit_log`, `reputation_events`, then `users`; re-read counts returned to 31/2/157. `/api/v1/guest` still reports `mau=12`, `participation_tier=open`, `guest_can_vote=true`, `guest_floor=1.0`.
+- The probe token was deleted from scratch; the remote helper scripts were removed. No vote or guest identity was left in production.
