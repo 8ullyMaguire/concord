@@ -32,7 +32,12 @@ import re
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-ROUTER = ROOT / "crates/app/src/lib.rs"
+# The router is not one file. `crates/app/src/lib.rs` merges one module per resource
+# (`api::lists::routes()`, `api::complaints::routes()`, …) and each module registers its own `.route()`.
+# Reading only `lib.rs` found ZERO routes and printed `0 unknown`, which reads as "everything is read":
+# a gate that cannot fail. Every file that registers a route is scanned, and a scan that finds none
+# exits non-zero instead of printing a clean bill.
+ROUTE_GLOBS = ["crates/app/src/lib.rs", "crates/app/src/api/*.rs"]
 
 READER_GLOBS = [
     "crates/web/assets/js/*.js",
@@ -45,11 +50,20 @@ READER_GLOBS = [
 
 
 def routes() -> list[str]:
-    text = ROUTER.read_text()
-    found = re.findall(r'\.route\(\s*"([^"]+)"', text)
+    found: set[str] = set()
+    for pattern in ROUTE_GLOBS:
+        for path in ROOT.glob(pattern):
+            found.update(re.findall(r'\.route\(\s*"([^"]+)"', path.read_text(errors="ignore")))
     # `nest` and `fallback` would be invisible to this, and that is stated rather than hidden: the count
-    # printed below is the count of `.route()` literals, not of everything axum can answer.
-    return sorted(set(found))
+    # printed below is the count of `.route()` literals, not of everything axum can answer. But a count of
+    # zero is not a small number here, it is a broken instrument — say so and fail.
+    if not found:
+        raise SystemExit(
+            "FAIL route_readers: found 0 routes in "
+            + ", ".join(ROUTE_GLOBS)
+            + " — the registration moved; this is not '0 unread'"
+        )
+    return sorted(found)
 
 
 def reader_files() -> list[pathlib.Path]:
