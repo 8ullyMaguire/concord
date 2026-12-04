@@ -37,7 +37,7 @@ pub struct Shell<'a> {
 /// because a suite and a reader both look for them.
 pub const TABS: [(&str, &str, &str); 13] = [
     ("", "Overview", ""),
-    ("consent", "Consensus", "consensus"),
+    ("consensus", "Consensus", "consensus"),
     ("board", "Board", "board"),
     ("rank", "Vote", "rank"),
     ("ranking", "Ranking", "ranking"),
@@ -49,6 +49,28 @@ pub const TABS: [(&str, &str, &str); 13] = [
     ("lists", "Lists", "lists"),
     ("audit", "Modlog", "audit"),
     ("settings", "Settings", "settings"),
+];
+
+/// The primary navigation's two groups, declared once and mirrored by the footer so the two cannot drift.
+///
+/// A destination belongs here when a reader can use it without a project in hand. The pages that are one click
+/// deeper on purpose — `/register` from the login page, `/projects/new` from the projects index — are not
+/// duplicated here, and a unit test below pins this list against the live document.
+pub const NAV_EXPLORE: [(&str, &str); 6] = [
+    ("/scout", "Scout"),
+    ("/finder", "Finder"),
+    ("/search", "Search"),
+    ("/projects", "Projects"),
+    ("/taxonomy", "Taxonomy"),
+    ("/lists", "Lists"),
+];
+
+pub const NAV_COMMUNITY: [(&str, &str); 5] = [
+    ("/stats", "Statistics"),
+    ("/curation", "Curation"),
+    ("/notifications", "Notifications"),
+    ("/adopt", "Adopt"),
+    ("/contribute", "Contribute"),
 ];
 
 /// The project slug and sub-page a path names, if it names one.
@@ -193,53 +215,44 @@ pub fn document(
         );
     }
 
-    // The live nav is this template, not lib::document()'s builder. Derive the links from the same table so an
+    // The live nav is this table, not lib::document()'s builder. Derive the links from the same table so an
     // active state is actually painted (D-93); keep the session.js hooks verbatim.
-    let nav_links = [
-        ("/scout", "Scout"),
-        ("/finder", "Finder"),
-        ("/search", "Search"),
-        ("/projects", "Projects"),
-        ("/taxonomy", "Taxonomy"),
-        ("/stats", "Statistics"),
-        ("/curation", "Curation"),
-        ("/notifications", "Notifications"),
-    ]
-    .iter()
-    .map(|(href, label)| {
+    //
+    // The groups are declared, not sliced by an index: `split_at(5)` was the third thing to update when a
+    // destination was added, and it silently moved a link between groups when the count changed. `/register` and
+    // `/projects/new` are deliberately not here — the login page links the first and the projects page the second,
+    // and `tests/e2e/nav_footer_e2e.py`'s crawl proves that two-click path, so a second auth link (which
+    // `session.js` would repurpose, because it owns the first `[data-auth-link]`) is not needed.
+    let nav_link = |href: &str, label: &str| -> String {
         let active = if nav_is_active(shell.path, href) {
             " class=\"active\" aria-current=\"page\""
         } else {
             ""
         };
-        let hook = if *href == "/notifications" { " data-notifications-link" } else { "" };
-        let badge = if *href == "/notifications" {
+        let hook = if href == "/notifications" { " data-notifications-link" } else { "" };
+        let badge = if href == "/notifications" {
             shell.unread.filter(|n| *n > 0).map(|n| format!(
                 "<span class=\"nav-badge\" data-unread-count=\"{n}\">{n}</span>")).unwrap_or_default()
         } else { String::new() };
         format!("<a href=\"{href}\"{active}{hook}>{label}{badge}</a>")
-    })
-    .collect::<Vec<_>>();
+    };
     // D-224: group the same links instead of hiding them in a menu. Every existing href and
     // session.js hook stays in the header; only the labels and grouping are new.
-    let (explore, community) = nav_links.split_at(5);
-    let nav_explore = explore.join("\n        ");
-    let nav_community = community.join("\n        ");
+    let nav_explore = NAV_EXPLORE.iter().map(|(href, label)| nav_link(href, label)).collect::<Vec<_>>().join("\n        ");
+    let nav_community = NAV_COMMUNITY.iter().map(|(href, label)| nav_link(href, label)).collect::<Vec<_>>().join("\n        ");
     let footer_group = |label: &str, links: &[(&str, &str)]| {
         let items = links.iter().map(|(href, text)| {
             format!("<a href=\"{href}\">{text}</a>")
         }).collect::<Vec<_>>().join("\n          ");
         format!("<section role=\"group\" aria-label=\"{label}\"><h2>{label}</h2>\n          {items}\n        </section>")
     };
-    let footer_explore = footer_group("Explore", &[
-        ("/scout", "Scout"), ("/finder", "Finder"), ("/search", "Search"),
-        ("/projects", "Projects"), ("/taxonomy", "Taxonomy"),
-    ]);
-    let footer_community = footer_group("Community", &[
-        ("/stats", "Statistics"), ("/curation", "Curation"), ("/notifications", "Notifications"),
-    ]);
+    let footer_explore = footer_group("Explore", &NAV_EXPLORE);
+    let footer_community = footer_group("Community", &NAV_COMMUNITY);
+    // `This site` used to carry a `/documents` link and there is no such page: documents are project-scoped
+    // (`/projects/{slug}/documents`, carried by the tab bar), so the footer linked a 404 from every page in
+    // the product. The crawl test would have caught it the day it was written; it is caught now.
     let footer_site = footer_group("This site", &[
-        ("/", "Home"), ("/projects", "All projects"), ("/documents", "Documents"),
+        ("/", "Home"), ("/projects", "All projects"),
     ]);
 
     document.push_str(&format!(
@@ -453,5 +466,62 @@ mod tests {
     fn nav_active_does_not_leak_across_sibling_roots() {
         assert!(!nav_is_active("/scout", "/search"));
         assert!(!nav_is_active("/finder", "/search"));
+    }
+
+    /// The chrome is the entry point contract: every declared destination must be a real anchor in the document,
+    /// the two session hooks must survive, and a dead link must not come back. The crawl test in
+    /// `tests/e2e/nav_footer_e2e.py` proves each of these answers 200; this test proves the markup carries them.
+    #[test]
+    fn the_chrome_offers_every_destination_it_declares() {
+        let shell = super::Shell {
+            title: "Home",
+            path: "/",
+            description: "test",
+            body: "<p>body</p>",
+            unread: Some(3),
+        };
+        let html = super::document("example.test", &shell, true, "v", None);
+        for (href, label) in super::NAV_EXPLORE.iter().chain(super::NAV_COMMUNITY.iter()) {
+            assert!(html.contains(&format!("<a href=\"{href}\"")), "{href} is declared but not rendered");
+            assert!(html.contains(&format!(">{label}")), "{label} is declared but not rendered");
+        }
+        assert!(html.contains("<a href=\"/login\" data-auth-link=\"login\">Sign in</a>"));
+        assert!(html.contains("data-notifications-link"));
+        assert!(html.contains("data-unread-count=\"3\""));
+        assert!(!html.contains("href=\"/documents\""), "the footer links a page no router serves");
+    }
+
+    /// A tab is a promise that the address behind it answers. The strip advertised
+    /// `/projects/{slug}/consent` — a 404 on every project page, live — because the tab table and the router
+    /// disagreed, and no suite compared them. This pins the table against the router's project routes as
+    /// `crates/web/src/lib.rs` registers them; a tab added without a route fails here.
+    #[test]
+    fn every_project_tab_points_at_a_route_the_router_serves() {
+        const SERVED: [&str; 13] = [
+            "", "consensus", "board", "rank", "ranking", "roadmap", "criteria",
+            "merge", "documents", "requests", "lists", "audit", "settings",
+        ];
+        for (suffix, label, _) in super::TABS {
+            assert!(SERVED.contains(&suffix), "tab {label:?} links /{suffix}, which no route serves");
+        }
+        let strip = super::tabs("suki", "consensus");
+        assert!(strip.contains("href=\"/projects/suki/consensus\""));
+        assert!(!strip.contains("/projects/suki/consent\""), "the dead Consensus href is back");
+    }
+
+    #[test]
+    fn the_nav_marks_exactly_one_destination_active() {
+        let shell = super::Shell {
+            title: "Lists",
+            path: "/lists",
+            description: "test",
+            body: "",
+            unread: None,
+        };
+        let html = super::document("example.test", &shell, true, "v", None);
+        let active = html.matches("aria-current=\"page\"").count();
+        assert_eq!(active, 1, "only the header paints an active state; the footer is a plain index");
+        assert!(html.contains("<a href=\"/lists\" class=\"active\" aria-current=\"page\">Lists</a>"));
+        assert!(!html.contains("<a href=\"/stats\" class=\"active\""));
     }
 }

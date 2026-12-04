@@ -19,25 +19,6 @@ use sqlx::PgPool;
 use crate::html::Html;
 use crate::{render, Page};
 
-/// The tabs, in the order the Go renders them — but **only the ones whose page exists**.
-///
-/// The Go's strip has nine tabs; `Settings` is reachable from the overview rather than the strip (the Go puts it in the strip, and the
-/// difference is recorded in the ledger), and `Requests`/`Lists` joined when their pages landed. A tab is a promise that the
-/// address behind it answers; a strip that offers a 404 teaches a reader that the navigation lies, which is the one thing a
-/// navigation cannot survive. The strip grows by one in each commit that lands a page, and the ledger names the missing three.
-pub const TABS: [(&str, &str); 10] = [
-    ("Overview", ""),
-    ("Board", "/board"),
-    ("Roadmap", "/roadmap"),
-    ("Consensus", "/consensus"),
-    ("Documents", "/documents"),
-    ("Criteria", "/criteria"),
-    ("Lists", "/lists"),
-    ("Requests", "/requests"),
-    ("Merge", "/merge"),
-    ("Audit", "/audit"),
-];
-
 /// The project and its id, or the 404 document.
 /// The project a sub-page may render — resolved AND readability-checked, because the two questions have one answer.
 ///
@@ -60,24 +41,14 @@ async fn resolve(pool: &PgPool, slug: &str, headers: &HeaderMap) -> Result<Proje
     }
 }
 
-/// The tab strip. `current` is the suffix of the tab being rendered.
-fn tabs(slug: &str, current: &str) -> String {
-    let mut nav = Html::new();
-    nav.open("nav", &[("class", "project-tabs"), ("aria-label", "Project sections")]);
-    for (label, suffix) in TABS {
-        let mut attributes = vec![("href", format!("/projects/{slug}{suffix}"))];
-        if suffix == current {
-            attributes.push(("aria-current", "page".to_string()));
-        }
-        let borrowed: Vec<(&str, &str)> = attributes.iter().map(|(k, v)| (*k, v.as_str())).collect();
-        nav.open("a", &borrowed).text(label).close("a");
-    }
-    nav.close("nav");
-    nav.finish()
-}
-
-/// A whole project page: the title, the tab strip, the section body.
-fn shell(project: &Project, current: &str, section: &str, body: String) -> String {
+/// A whole project page: the title and the section body.
+///
+/// It used to render a tab strip of its own (`project-tabs`, ten entries) and the document added the shell's
+/// (`detail-tabs`, thirteen) on top, so `/projects/{slug}/documents` and `/criteria` carried two bars with
+/// different links — and a second table to keep in step with the router, which is how the shell's own strip came
+/// to advertise `/projects/{slug}/consent`, a 404 on every project page. The shell's strip is the only one now:
+/// it covers the detail pages (`/features/{id}`, `/requests/{id}`) that have no page header of their own.
+fn shell(project: &Project, section: &str, body: String) -> String {
     let mut page = Html::new();
     page.open("header", &[("class", "project-header")])
         .open("h1", &[]).text(&project.name).close("h1")
@@ -85,7 +56,6 @@ fn shell(project: &Project, current: &str, section: &str, body: String) -> Strin
         .text(&format!("{} · {}", project.governance_model, project.visibility))
         .close("p")
         .close("header")
-        .raw(&tabs(&project.slug, current))
         .open("h2", &[]).text(section).close("h2")
         .raw(&body);
     page.finish()
@@ -126,7 +96,7 @@ macro_rules! project_page {
                 path: &path,
                 description: &description,
                 bootstrap,
-            }, shell(&project, $tab, section, body))
+            }, shell(&project, section, body))
         }
     };
 }
