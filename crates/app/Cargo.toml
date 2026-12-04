@@ -29,3 +29,7 @@ sqlx.workspace = true
 tokio.workspace = true
 tracing.workspace = true
 utoipa.workspace = true
+
+[dev-dependencies]
+# `oneshot` and `ServiceExt`: the router-level tests drive the real middleware stack, not the handlers directly.
+tower = { version = "0.5", features = ["util"] }

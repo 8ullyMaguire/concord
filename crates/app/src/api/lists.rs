@@ -55,6 +55,12 @@ async fn readable_list(
         // Instance-wide: no project to consult, and the content is public by definition.
         None => Ok(list),
         Some(owner) => {
+            // The URL names one project and the row belongs to another: the pair cannot both be the answer, and
+            // serving the row under the wrong path is how `GET /projects/suki/lists/{darkhold's}` answered 200.
+            // The write routes already compare ids; this is the read half saying the same thing.
+            if owner != path_project.id {
+                return Err(ApiError::not_found(format!("list {list_segment}")));
+            }
             let user = bearer_user(state, headers).await?;
             let owner_project = concord_db::projects::project_by_id(&state.pool, owner)
                 .await

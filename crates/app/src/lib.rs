@@ -215,6 +215,14 @@ pub fn router(state: AppState) -> Router {
         // The page routes (row 12). Merged before the gate so a GET is not asked for consent — the gate refuses mutations, and a
         // reader who has not accepted the notice can still read.
         .merge(concord_web::router::<AppState>())
+        // Project scope is enforced at the router, not in each handler: the 2026-12-04 audit found `features`, the
+        // catalogue, `board`, `documents`, `milestones`, `priorities` and both list reads answering a private project's
+        // rows to an anonymous caller, each because its handler resolved the project with `project_by_slug` and none
+        // called `readable`. A guard a handler has to remember is a guard missing from the next handler written.
+        .layer(axum::middleware::from_fn_with_state(
+            state.clone(),
+            project_visibility_gate,
+        ))
         // Inside the interaction gate, so an anonymous mutation still gets the consent refusal it gets today and
         // then the auth refusal, in that order. Authentication is a property of a route, declared in `policy` and
         // enforced here rather than remembered in 122 handler bodies.
@@ -253,6 +261,69 @@ async fn participation_extension(
 ) -> Response {
     request.extensions_mut().insert(participation);
     next.run(request).await
+}
+
+/// The project segment of an `/api/v1/projects/{segment}/…` path, if there is one.
+///
+/// Kept separate from the gate so it can be unit-tested without a database: `/api/v1/projects` (the catalogue),
+/// `/api/v1/projects/` and anything outside the API prefix have no project to resolve.
+fn api_project_segment(path: &str) -> Option<String> {
+    let rest = path.strip_prefix("/api/v1/projects/")?;
+    let segment = rest.split('/').next().unwrap_or_default();
+    if segment.is_empty() {
+        return None;
+    }
+    Some(segment.to_string())
+}
+
+/// Refuse a project-scoped API **read** when the caller cannot read the project named in the path.
+///
+/// This is the query-layer half of the 2026-10-05 rule ("scoping belongs in the query layer so a handler cannot
+/// express an unscoped read"), implemented at the only place every read passes. Handler-local guards are what the
+/// port had, and the audit measured what that costs: `GET /api/v1/projects/{private}/features` and the same shape
+/// for the catalogue, `board`, `documents`, `milestones`, `priorities` and consensus all answered 200 anonymously.
+///
+/// Reads only. A write's refusal needs the role that the permission is about, and inventing a visibility refusal in
+/// front of a role check would turn a precise 403 into a 404 without changing what the caller may do.
+///
+/// An unknown slug is passed through, not refused here: the handler already answers its own 404 and its message is
+/// the one clients and the corpus know.
+async fn project_visibility_gate(
+    State(state): State<AppState>,
+    request: axum::extract::Request,
+    next: axum::middleware::Next,
+) -> Response {
+    use axum::http::Method;
+    if !matches!(*request.method(), Method::GET | Method::HEAD) {
+        return next.run(request).await;
+    }
+    let Some(segment) = api_project_segment(request.uri().path()) else {
+        return next.run(request).await;
+    };
+    let project = match concord_db::projects::project_by_slug(&state.pool, &segment).await {
+        Ok(Some(project)) => project,
+        Ok(None) => {
+            // The API accepts a slug or a numeric id, so a segment that is not a slug may still be an id.
+            let Ok(id) = segment.parse::<i64>() else {
+                return next.run(request).await;
+            };
+            match concord_db::projects::project_by_id(&state.pool, id).await {
+                Ok(Some(project)) => project,
+                Ok(None) => return next.run(request).await,
+                Err(error) => return internal(error).into_response(),
+            }
+        }
+        Err(error) => return internal(error).into_response(),
+    };
+    let user = match bearer_user(&state, request.headers()).await {
+        Ok(user) => user,
+        Err(error) => return error.into_response(),
+    };
+    match readable(&state, &project, user.as_ref()).await {
+        Ok(true) => next.run(request).await,
+        Ok(false) => ApiError::not_found("no such project").into_response(),
+        Err(error) => error.into_response(),
+    }
 }
 
 /// Any other path: `/api/**` keeps the JSON envelope, while a page URL gets the normal
@@ -753,4 +824,141 @@ pub(crate) async fn caller_feature(
         return Err(ApiError::not_found("no such feature in this project"));
     }
     Ok(id)
+}
+
+#[cfg(test)]
+mod project_path_tests {
+    use super::api_project_segment;
+
+    /// The gate's only parse: a project-scoped API path yields its segment, and everything else yields nothing.
+    /// A wrong `Some` here would 404 a non-project route; a wrong `None` would leave a private project readable.
+    #[test]
+    fn only_project_scoped_api_paths_yield_a_segment() {
+        assert_eq!(api_project_segment("/api/v1/projects/suki"), Some("suki".to_string()));
+        assert_eq!(
+            api_project_segment("/api/v1/projects/suki/features/1746"),
+            Some("suki".to_string())
+        );
+        assert_eq!(api_project_segment("/api/v1/projects/74/lists/122"), Some("74".to_string()));
+        assert_eq!(api_project_segment("/api/v1/projects/suki/"), Some("suki".to_string()));
+        assert_eq!(api_project_segment("/api/v1/projects"), None);
+        assert_eq!(api_project_segment("/api/v1/projects/"), None);
+        assert_eq!(api_project_segment("/api/v1/requests/454"), None);
+        assert_eq!(api_project_segment("/projects/suki"), None);
+        assert_eq!(api_project_segment("/api/v1/projectsX/suki"), None);
+    }
+}
+
+/// Router-level proofs of the project-scope rule, run against a **database copy**.
+///
+/// These drive the real stack — rate, auth policy, the visibility gate, the handler — because the defect the
+/// 2026-12-04 audit found was precisely that every part worked alone and the composed route did not.
+///
+/// Skipped unless `CONCORD_TEST_DATABASE_URL` is set: the rest of the suite needs no services, and a suite that
+/// fails on a machine without PostgreSQL is a suite people learn to ignore. The copy must carry the audit's
+/// fixture — `kindred` (id 14) private, with feature 299, complaint 35, list 121 and a board; `darkhold` (9)
+/// public, with feature 37 and list 122.
+#[cfg(test)]
+mod project_scope_tests {
+    use super::{config, rate, router, AppState};
+    use axum::body::Body;
+    use axum::http::{Request, StatusCode};
+
+    async fn copy() -> Option<axum::Router> {
+        let url = std::env::var("CONCORD_TEST_DATABASE_URL").ok()?;
+        let pool = concord_db::pool(&url).await.expect("test database reachable");
+        let state = AppState {
+            pool,
+            embedder: std::sync::Arc::new(concord_embed::Hashed::new()),
+            rate: rate::limiter_from_env(),
+            participation: config::participation_from_env().expect("participation config"),
+        };
+        Some(router(state))
+    }
+
+    async fn get(app: &axum::Router, path: &str) -> StatusCode {
+        use tower::ServiceExt;
+        app.clone()
+            .oneshot(Request::get(path).body(Body::empty()).expect("request builds"))
+            .await
+            .expect("router answers")
+            .status()
+    }
+
+    /// Every project-scoped read of a private project refuses an anonymous caller, in one loop so a route added
+    /// later is a row to add here rather than a guard somebody has to remember.
+    #[tokio::test]
+    async fn a_private_projects_rows_are_not_readable_anonymously() {
+        let Some(app) = copy().await else { return };
+        for path in [
+            "/api/v1/projects/kindred",
+            "/api/v1/projects/kindred/features",
+            "/api/v1/projects/kindred/features/299",
+            "/api/v1/projects/kindred/complaints/35",
+            "/api/v1/projects/kindred/lists/121",
+            "/api/v1/projects/kindred/lists/121/entries",
+            "/api/v1/projects/kindred/board",
+            "/api/v1/projects/kindred/documents",
+            "/api/v1/projects/kindred/milestones",
+            "/api/v1/projects/kindred/priorities",
+            "/api/v1/projects/14/features",
+        ] {
+            assert_eq!(get(&app, path).await, StatusCode::NOT_FOUND, "{path}");
+        }
+    }
+
+    /// The gate is a refusal, not a blackout: the same reads on a public project still answer.
+    #[tokio::test]
+    async fn a_public_projects_rows_stay_readable() {
+        let Some(app) = copy().await else { return };
+        for path in [
+            "/api/v1/projects/darkhold",
+            "/api/v1/projects/darkhold/features",
+            "/api/v1/projects/darkhold/features/37",
+            "/api/v1/projects/darkhold/board",
+            "/api/v1/projects/darkhold/lists/122",
+        ] {
+            assert_eq!(get(&app, path).await, StatusCode::OK, "{path}");
+        }
+    }
+
+    /// A list belongs to one project; asking under another project's path is a 404, because the pair cannot both
+    /// be the answer. The write routes compared ids before this; the read did not.
+    #[tokio::test]
+    async fn a_list_is_not_served_under_another_projects_path() {
+        let Some(app) = copy().await else { return };
+        assert_eq!(
+            get(&app, "/api/v1/projects/suki/lists/122").await,
+            StatusCode::NOT_FOUND,
+            "darkhold's list answered under suki"
+        );
+        assert_eq!(
+            get(&app, "/api/v1/projects/darkhold/lists/122").await,
+            StatusCode::OK,
+            "the list stopped answering under its own project"
+        );
+    }
+
+    /// The catalogue is the one read with no project in its path, so the filter has to be in the query. It must
+    /// still name what the caller may read — the fix is a narrowing, not an empty list.
+    #[tokio::test]
+    async fn the_catalogue_is_narrowed_not_emptied() {
+        let Some(app) = copy().await else { return };
+        use tower::ServiceExt;
+        let response = app
+            .oneshot(
+                Request::get("/api/v1/projects?limit=200")
+                    .body(Body::empty())
+                    .expect("request builds"),
+            )
+            .await
+            .expect("router answers");
+        assert_eq!(response.status(), StatusCode::OK);
+        let body = axum::body::to_bytes(response.into_body(), 1 << 20)
+            .await
+            .expect("body readable");
+        let text = String::from_utf8_lossy(&body);
+        assert!(text.contains("darkhold"), "the catalogue lost its public projects");
+        assert!(!text.contains("kindred"), "the catalogue named a private project");
+    }
 }

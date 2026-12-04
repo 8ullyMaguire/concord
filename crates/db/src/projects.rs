@@ -158,6 +158,32 @@ pub async fn list_projects(pool: &PgPool) -> Result<Vec<Project>, sqlx::Error> {
     rows.iter().map(project_from_row).collect()
 }
 
+/// The catalogue as one caller may see it: `public` and `unlisted` for everyone, `private` and `protected` only
+/// for a member — the same rule as `readable_for`, expressed as one query so the list cannot drift from the
+/// per-row check. An unknown visibility matches neither branch and fails closed.
+///
+/// The 2026-12-04 audit measured the previous `list_projects` returning a private project to an anonymous caller
+/// while every project-scoped read had begun to 404 it, which is the worst pair: the name leaks even when the
+/// rows do not.
+///
+/// # Errors
+/// `sqlx::Error`.
+pub async fn list_readable_projects(
+    pool: &PgPool,
+    user_id: Option<i64>,
+) -> Result<Vec<Project>, sqlx::Error> {
+    let sql = format!(
+        "select {PROJECT_COLUMNS} from projects p \
+         left join project_metrics m on m.project_id = p.id \
+         where p.visibility in ('public','unlisted') \
+            or ($1::bigint is not null and exists ( \
+                 select 1 from members mm where mm.project_id = p.id and mm.user_id = $1)) \
+         order by p.id"
+    );
+    let rows = sqlx::query(&sql).bind(user_id).fetch_all(pool).await?;
+    rows.iter().map(project_from_row).collect()
+}
+
 /// One column of the board.
 #[derive(Debug, Clone, Serialize, ToSchema)]
 pub struct BoardColumn {

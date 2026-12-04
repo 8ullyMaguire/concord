@@ -291,6 +291,7 @@ dependencies = [
  "sqlx",
  "tokio",
  "toml",
+ "tower",
  "tracing",
  "utoipa",
 ]
