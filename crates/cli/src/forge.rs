@@ -416,8 +416,15 @@ impl Fetcher {
         let (_, body) = self
             .get(Host::GitHub, &format!("{base}/contributors?per_page=100&anon=0"))
             .await?;
-        let contributors: Vec<serde_json::Value> = serde_json::from_slice(&body)
-            .map_err(|error| FetchError::Failed(format!("contributors: {error}")))?;
+        // 204 No Content is a legitimate answer: it is what GitHub returns for a repository
+        // with no commits. An empty body means zero contributors, not a parse failure — three
+        // empty repositories were failing the whole hourly pass on this.
+        let contributors: Vec<serde_json::Value> = if body.is_empty() {
+            Vec::new()
+        } else {
+            serde_json::from_slice(&body)
+                .map_err(|error| FetchError::Failed(format!("contributors: {error}")))?
+        };
         snapshot.contributors = contributors.len() as i64;
 
         let (_, body) = self.get(Host::GitHub, &format!("{base}/releases?per_page=100")).await?;
