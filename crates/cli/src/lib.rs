@@ -903,6 +903,11 @@ async fn healthsync_fetch(pool: &sqlx::PgPool, args: &Args) -> anyhow::Result<()
                 deferred += 1;
                 continue;
             }
+            Err(crate::forge::FetchError::Empty(detail)) => {
+                println!("skipped {}: {detail}", row.slug);
+                skipped += 1;
+                continue;
+            }
             Err(crate::forge::FetchError::Gone(detail))
             | Err(crate::forge::FetchError::Failed(detail)) => {
                 println!("FAILED {}: {detail}", row.slug);

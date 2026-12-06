@@ -226,6 +226,8 @@ pub enum FetchError {
     RateLimited(String),
     /// The repository is not there. A data bug, and it stays a failure.
     Gone(String),
+    /// The repository exists but holds nothing yet. A state, not a fault: skipped, not failed.
+    Empty(String),
     /// Anything else.
     Failed(String),
 }
@@ -299,7 +301,7 @@ impl Fetcher {
     /// One repository's numbers.
     ///
     /// # Errors
-    /// [`FetchError::RateLimited`], [`FetchError::Gone`] or [`FetchError::Failed`].
+    /// [`FetchError::RateLimited`], [`FetchError::Gone`], [`FetchError::Empty`] or [`FetchError::Failed`].
     pub async fn snapshot(&self, repo: &Repo) -> Result<Snapshot, FetchError> {
         match repo.host {
             Host::GitHub => self.github(repo).await,
@@ -381,6 +383,11 @@ impl Fetcher {
             && text.to_lowercase().contains("rate limit");
         if limited {
             return Err(FetchError::RateLimited(format!("{url} -> {status}: {line}")));
+        }
+        // 409 "Git Repository is empty" is a state, not a fault: the repository exists and has no
+        // commits. Counting it as failed kept the hourly pass red over three empty repos.
+        if status == reqwest::StatusCode::CONFLICT && text.to_lowercase().contains("empty") {
+            return Err(FetchError::Empty(format!("{url} -> {status}: {line}")));
         }
         if status == reqwest::StatusCode::NOT_FOUND || status == reqwest::StatusCode::GONE {
             return Err(FetchError::Gone(format!("{url} -> {status}: {line}")));
