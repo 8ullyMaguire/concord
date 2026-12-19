@@ -264,7 +264,7 @@ async fn home(State(pool): State<PgPool>, headers: HeaderMap) -> Response {
         }).collect::<Vec<_>>(),
     });
     render(&headers, Page {
-        title: "Projects",
+        title: "The forge for decisions",
         path: "/",
         description: DESCRIPTION,
         bootstrap,

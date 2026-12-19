@@ -147,7 +147,7 @@ main.container {
   color: var(--ink);
 }
 
-.site-nav { display: flex; align-items: center; gap: 0.25rem; }
+.site-nav { display: flex; align-items: center; gap: 0.25rem; flex-wrap: wrap; justify-content: flex-end; min-width: 0; }
 
 /* Nav on a phone.
 
@@ -331,7 +331,10 @@ main.container {
    can help: there is no space to wrap at. */
 .card-title { font-size: 1.125rem; font-weight: 600; color: var(--ink); overflow-wrap: anywhere; }
 
-.card-text { margin-top: 0.5rem; font-size: 0.875rem; line-height: 1.625; color: var(--slate-600); }
+/* 2026-12-19: a 52-character identifier (ending_an_event_only_awards_to_its_own_participants)
+   in a project card made /projects/whitebois 10px wider than a 390px viewport: the token cannot
+   break, so the paragraph and its card overflow the grid track. wrap anywhere, not only at spaces. */
+.card-text { margin-top: 0.5rem; font-size: 0.875rem; line-height: 1.625; color: var(--slate-600); overflow-wrap: anywhere; }
 /* Page review row 27: list card title links measured 25px tall. */
 .list-cards .card h3 a { display: inline-flex; align-items: center; min-height: 44px; }
 
@@ -2582,6 +2585,13 @@ a.curation-target:hover { text-decoration: underline; }
 .site-nav .nav-group { display: inline-flex; align-items: center; gap: 0.1rem; }
 .site-nav .nav-group-label { font-size: 0.66rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--slate-500); padding: 0 0.35rem; }
 .site-nav .nav-separator { width: 1px; height: 24px; background: var(--slate-200); margin: 0 0.25rem; }
+/* 2026-12-19: measured at 1280x800 the nav row with its decorative group labels is
+   1110px wide; the header's 72rem container leaves 1002px after the 118px brand,
+   so the labels can never fit on a desktop row and every page was 28px wider
+   than the viewport. Hidden at every width (they are aria-hidden; the groups keep
+   their aria-labels). Measured after: nav 949px, document scrollWidth 1272 ==
+   clientWidth 1272. */
+.site-nav .nav-group-label, .site-nav .nav-separator { display: none; }
 /* Page review row 1: at 390px the decorative EXPLORE label painted at x=-71 and
    COMMUNITY overlapped the 36px brand tile (measured in the live DOM). The groups
    keep their aria-labels, so only the visual labels and separator go away on a
