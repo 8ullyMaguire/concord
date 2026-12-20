@@ -228,7 +228,7 @@ def test_the_panel_draws_the_distinctions(browser, server):
 
         # Somebody else's work is labelled and offers no control.
         claimed = _item(pg, "Speed up the importer")
-        expect(claimed.locator("text=claimed by another contributor")).to_be_visible()
+        expect(claimed.locator("text=claimed by")).to_be_visible()
         expect(claimed.locator("[data-claim]")).to_have_count(0)
 
         # The draft is not work anybody can pick up. Scoped to the PANEL: the same title

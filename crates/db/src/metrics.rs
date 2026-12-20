@@ -211,7 +211,7 @@ pub struct RepoRow {
 /// `sqlx::Error`.
 pub async fn repos(pool: &PgPool) -> Result<Vec<RepoRow>, sqlx::Error> {
     let rows = sqlx::query_as::<_, (String, String, String)>(
-        "select slug, repo_url, repo_host from projects
+        "select slug, repo_url, coalesce(repo_host, '') as repo_host from projects
           where repo_url is not null and repo_url <> ''
           order by slug",
     )
