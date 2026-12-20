@@ -16,6 +16,26 @@
 
 use sqlx::{PgPool, Row};
 
+/// How long a claim stays alive without renewal.
+pub const LEASE_DAYS: i64 = 14;
+
+/// Release every live claim whose lease has run out.
+///
+/// Called at the start of every claim / work-item / queue read so an expired claim cannot
+/// block a newcomer. The row stays (`released_at` set) — expiry is a withdrawal, not a deletion.
+///
+/// # Errors
+/// `sqlx::Error`.
+pub async fn expire_leases(pool: &PgPool) -> Result<u64, sqlx::Error> {
+    let result = sqlx::query(
+        "update work_item_claims set released_at = now()
+          where released_at is null and expires_at <= now()",
+    )
+    .execute(pool)
+    .await?;
+    Ok(result.rows_affected())
+}
+
 /// Which statuses a claim may be taken on.
 const CLAIMABLE: [&str; 2] = ["ready", "in_progress"];
 
@@ -54,6 +74,9 @@ pub struct WorkItem {
     /// Who holds the live claim, if anyone.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub claimed_by: Option<i64>,
+    /// When the live lease expires, as Unix seconds; absent when nobody holds it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub claimed_until: Option<f64>,
     /// The impact ratio, when one has been computed.
     pub impact_ratio: f64,
 }
@@ -88,7 +111,9 @@ pub async fn work_item(
                 coalesce(f.needs_mentor, false) as needs_mentor,
                 coalesce(f.impact_ratio, 0)::double precision as impact_ratio,
                 (select wc.user_id from work_item_claims wc
-                  where wc.feature_id = f.id and wc.released_at is null) as claimed_by
+                  where wc.feature_id = f.id and wc.released_at is null and wc.expires_at > now()) as claimed_by,
+                (select extract(epoch from wc.expires_at)::double precision from work_item_claims wc
+                  where wc.feature_id = f.id and wc.released_at is null and wc.expires_at > now()) as claimed_until
            from features f where f.id = $1 and f.project_id = $2",
     )
     .bind(feature_id)
@@ -105,6 +130,7 @@ pub async fn work_item(
         time_budget_minutes: row.get("time_budget_minutes"),
         needs_mentor: row.get("needs_mentor"),
         claimed_by: row.get("claimed_by"),
+        claimed_until: row.get("claimed_until"),
         impact_ratio: row.get("impact_ratio"),
     }))
 }
@@ -119,6 +145,7 @@ pub async fn claim(
     feature_id: i64,
     user_id: i64,
 ) -> Result<Result<(), Refused>, sqlx::Error> {
+    expire_leases(pool).await?;
     let status: Option<String> =
         sqlx::query_scalar("select status from features where id = $1 and project_id = $2")
             .bind(feature_id)
@@ -133,11 +160,42 @@ pub async fn claim(
             "a {status} feature cannot be claimed; only ready or in_progress work can"
         ))));
     }
+    // Already yours: renewing the lease is idempotent rather than a 409 about yourself.
+    let holder: Option<i64> = sqlx::query_scalar(
+        "select user_id from work_item_claims
+          where feature_id = $1 and released_at is null and expires_at > now()",
+    )
+    .bind(feature_id)
+    .fetch_optional(pool)
+    .await?;
+    match holder {
+        Some(existing) if existing == user_id => {
+            sqlx::query(
+                "update work_item_claims
+                    set expires_at = now() + make_interval(days => $2::int)
+                  where feature_id = $1 and user_id = $3 and released_at is null",
+            )
+            .bind(feature_id)
+            .bind(LEASE_DAYS)
+            .bind(user_id)
+            .execute(pool)
+            .await?;
+            return Ok(Ok(()));
+        }
+        Some(_) => {
+            return Ok(Err(Refused::Held(format!(
+                "another contributor holds the claim on feature {feature_id}"
+            ))));
+        }
+        None => {}
+    }
     let inserted = sqlx::query(
-        "insert into work_item_claims (feature_id, user_id, claimed_at) values ($1, $2, now())",
+        "insert into work_item_claims (feature_id, user_id, claimed_at, expires_at)
+         values ($1, $2, now(), now() + make_interval(days => $3::int))",
     )
     .bind(feature_id)
     .bind(user_id)
+    .bind(LEASE_DAYS)
     .execute(pool)
     .await;
     if let Err(error) = inserted {
@@ -161,6 +219,7 @@ pub async fn release_claim(
     feature_id: i64,
     user_id: i64,
 ) -> Result<Result<(), Refused>, sqlx::Error> {
+    expire_leases(pool).await?;
     let released = sqlx::query(
         "update work_item_claims set released_at = now()
           where feature_id = $1 and user_id = $2 and released_at is null
@@ -172,6 +231,36 @@ pub async fn release_claim(
     .execute(pool)
     .await?;
     if released.rows_affected() == 0 {
+        return Ok(Err(Refused::NotFound));
+    }
+    Ok(Ok(()))
+}
+
+/// Extend an existing lease. Only the holder can renew; an expired claim is already released
+/// and answers `NotFound` (the queue will offer the item again under `previously_claimed`).
+///
+/// # Errors
+/// `sqlx::Error`.
+pub async fn renew_claim(
+    pool: &PgPool,
+    project_id: i64,
+    feature_id: i64,
+    user_id: i64,
+) -> Result<Result<(), Refused>, sqlx::Error> {
+    expire_leases(pool).await?;
+    let renewed = sqlx::query(
+        "update work_item_claims
+            set expires_at = now() + make_interval(days => $3::int)
+          where feature_id = $1 and user_id = $2 and released_at is null
+            and feature_id in (select id from features where project_id = $4)",
+    )
+    .bind(feature_id)
+    .bind(user_id)
+    .bind(LEASE_DAYS)
+    .bind(project_id)
+    .execute(pool)
+    .await?;
+    if renewed.rows_affected() == 0 {
         return Ok(Err(Refused::NotFound));
     }
     Ok(Ok(()))

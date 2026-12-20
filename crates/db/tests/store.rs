@@ -1427,3 +1427,79 @@ async fn domain_tally_counts_every_stance() {
     assert_eq!(counts.stand_aside, 1, "the domain rule counts stand_aside");
     assert_eq!(counts.block, 1);
 }
+
+/// A claim is a 14-day lease: it hides the item from the queue while active, renews for the
+/// holder, refuses a second holder, and returns the item (marked previously_claimed) after expiry.
+#[tokio::test]
+async fn a_claim_lease_expires_and_returns_to_the_contributor_queue() {
+    let pool = pool().await;
+    let (user, project, complaint, _, _) = writable(&pool).await;
+    let feature = concord_db::feature_writes::create_feature(
+        &pool, project, user, "claimable lease item", "", "", None, None, &[],
+    )
+    .await
+    .expect("file");
+    concord_db::feature_writes::link_complaint(&pool, feature.id, complaint)
+        .await
+        .expect("link");
+    concord_db::feature_writes::update_feature_status(&pool, feature.id, "ready")
+        .await
+        .expect("ready");
+
+    let (other, _) = account(&pool).await;
+    concord_db::feed_reads::join(&pool, project, user).await.unwrap();
+    concord_db::feed_reads::join(&pool, project, other).await.unwrap();
+
+    let (items, _) = concord_db::contributor_queue::queue(&pool, Some(user), 200).await.unwrap();
+    assert!(items.iter().any(|item| item.id == feature.id), "unclaimed ready work is in the queue");
+
+    concord_db::feature_work::claim(&pool, project, feature.id, user)
+        .await
+        .unwrap()
+        .expect("first claim");
+    // The holder's own active lease hides it from their list.
+    let (items, _) = concord_db::contributor_queue::queue(&pool, Some(user), 200).await.unwrap();
+    assert!(!items.iter().any(|item| item.id == feature.id), "own active claim hidden");
+    // Somebody else sees it absent too (the item is taken), and cannot claim it.
+    assert!(matches!(
+        concord_db::feature_work::claim(&pool, project, feature.id, other).await.unwrap(),
+        Err(concord_db::feature_work::Refused::Held(_))
+    ));
+    // Claiming again renews the lease instead of 409ing.
+    concord_db::feature_work::claim(&pool, project, feature.id, user)
+        .await
+        .unwrap()
+        .expect("renew own claim");
+    let claimed_until: Option<f64> = sqlx::query_scalar(
+        "select extract(epoch from expires_at)::double precision from work_item_claims
+          where feature_id = $1 and released_at is null",
+    )
+    .bind(feature.id)
+    .fetch_optional(&pool)
+    .await
+    .unwrap();
+    assert!(claimed_until.is_some(), "live claim carries an expiry");
+
+    // Simulate time passing beyond the lease.
+    sqlx::query(
+        "update work_item_claims set expires_at = now() - interval '1 day'
+          where feature_id = $1 and released_at is null",
+    )
+    .bind(feature.id)
+    .execute(&pool)
+    .await
+    .unwrap();
+
+    let (items, _) = concord_db::contributor_queue::queue(&pool, Some(user), 200).await.unwrap();
+    let returned = items
+        .iter()
+        .find(|item| item.id == feature.id)
+        .expect("expired lease returns to the queue");
+    assert!(returned.previously_claimed, "returning item says the viewer picked it before");
+
+    // And it is claimable again by somebody else.
+    concord_db::feature_work::claim(&pool, project, feature.id, other)
+        .await
+        .unwrap()
+        .expect("expired lease frees the item");
+}

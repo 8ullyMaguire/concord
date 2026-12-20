@@ -56,6 +56,11 @@ pub const MIGRATIONS: &[Migration] = &[
         name: "feature_evidence_detail",
         sql: include_str!("../sql/0004_feature_evidence_detail.sql"),
     },
+    Migration {
+        version: 5,
+        name: "work_item_leases",
+        sql: include_str!("../sql/0005_work_item_leases.sql"),
+    },
 ];
 
 /// What one `apply` did.

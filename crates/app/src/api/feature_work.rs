@@ -126,6 +126,29 @@ async fn claim_work_item(
     Ok((StatusCode::CREATED, Json(serde_json::to_value(item).map_err(internal)?)))
 }
 
+/// `POST /projects/{id}/features/{feature}/claim/renew` — extend a lease you already hold.
+///
+/// A claim is a lease (14 days). Claiming again already renews idempotently; this route exists so
+/// a page can offer "I am still on this" without pretending it is a fresh claim.
+async fn renew_claim(
+    State(state): State<AppState>,
+    Path((project_segment, feature)): Path<(String, String)>,
+    Extension(user): Extension<concord_db::auth::User>,
+    headers: HeaderMap,
+) -> Result<Json<serde_json::Value>, ApiError> {
+    let project = readable_project_segment(&state, &project_segment, &headers).await?;
+    let feature_id = caller_feature(&state, &project, &feature).await?;
+    concord_db::feature_work::renew_claim(&state.pool, project.id, feature_id, user.id)
+        .await
+        .map_err(internal)?
+        .map_err(|_| ApiError::not_found("no claim of yours on this feature"))?;
+    let item = concord_db::feature_work::work_item(&state.pool, project.id, feature_id)
+        .await
+        .map_err(internal)?
+        .ok_or_else(|| ApiError::not_found("no such feature in this project"))?;
+    Ok(Json(serde_json::to_value(item).map_err(internal)?))
+}
+
 /// `DELETE /projects/{id}/features/{feature}/claim` — withdraw a claim.
 ///
 /// The row stays with `released_at` set: a withdrawal is a state, not a deletion, so "picked up and dropped twice" stays
@@ -304,5 +327,9 @@ pub fn routes() -> Router<AppState> {
         .route(
             "/api/v1/projects/{slug}/features/{feature}/claim",
             axum::routing::post(claim_work_item).delete(release_claim),
+        )
+        .route(
+            "/api/v1/projects/{slug}/features/{feature}/claim/renew",
+            axum::routing::post(renew_claim),
         )
 }

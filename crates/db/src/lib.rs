@@ -27,6 +27,7 @@ pub mod embeddings;
 pub mod document_writes;
 pub mod feature_work;
 pub mod feed_reads;
+pub mod contributor_queue;
 pub mod finder_reads;
 pub mod features;
 pub mod holds;

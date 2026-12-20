@@ -146,71 +146,111 @@ fn moderation_trust_min() -> i32 {
 }
 
 
-/// `/contribute` — the work somebody could pick up.
+/// `/contribute` — the contributor queue: claimable work ranked by usefulness to more people.
+///
+/// The page and `GET /api/v1/contribute/queue` call the same ranking function, so a signed-out
+/// reader and the API cannot disagree. A signed-in reader's active leases are hidden; when one
+/// expires the item returns with a "you picked this before" note.
 pub async fn contribute(State(pool): State<PgPool>, headers: HeaderMap) -> Response {
-    // An anonymous reader gets the catalogue's open work per project, which is what the feed's own read answers for project zero sense:
-    // the feed ranks WORK ITEMS per project, so the page asks each readable project in turn. Capped, because a page that queries 78
-    // projects to render is a page that will time out the day the catalogue doubles.
-    let projects = concord_db::projects::list_projects(&pool).await.unwrap_or_default();
-    let mut rows: Vec<(String, String, String)> = Vec::new();
-    for project in projects.iter().take(24) {
-        let items = concord_db::feed_reads::work_items(&pool, project.id).await.unwrap_or_default();
-        for item in items.into_iter().take(3) {
-            rows.push((project.slug.clone(), project.name.clone(), item.title));
-        }
-        if rows.len() >= 40 {
-            break;
-        }
-    }
-    let mut grouped: Vec<(String, String, Vec<String>)> = Vec::new();
-    for (slug, name, title) in &rows {
-        if let Some(group) = grouped.iter_mut().find(|(group_slug, _, _)| group_slug == slug) {
-            group.2.push(title.clone());
-        } else {
-            grouped.push((slug.clone(), name.clone(), vec![title.clone()]));
-        }
-    }
+    let viewer = crate::nav_user(&pool, &headers).await;
+    let (items, pool_size) = match concord_db::contributor_queue::queue(&pool, viewer.as_ref().map(|user| user.id), 50).await {
+        Ok(result) => result,
+        Err(error) => return crate::error_page(&headers, "the contributor queue could not be read", &error.to_string()),
+    };
+    let signed_in = viewer.is_some();
     let mut body = Html::new();
     body.open("div", &[("class", "page-head")])
         .open("div", &[("class", "page-head-main")])
         .open("span", &[("class", "page-eyebrow")]).text("Help out").close("span")
         .open("h1", &[("class", "page-title-lg")]).text("Contribute").close("h1")
         .open("p", &[("class", "page-lede")])
-        .text("Open work items from projects you can read, grouped by project. Pick one, then sign in to vote or claim it.")
+        .text("Open work ranked by who it helps most. Pick an issue and it leaves your list for 14 days; if you forget, the lease expires and it comes back.")
         .close("p")
         .close("div")
         .close("div");
-    if grouped.is_empty() {
+    if items.is_empty() {
         body.open("p", &[("class", "empty")])
-            .text("No project is offering work right now. Work items appear when a maintainer claims a feature and leaves it open.")
+            .text("No project is offering work right now. Items appear when a project moves a feature to ready or in progress and nobody holds its lease.")
             .close("p");
     } else {
-        for (slug, name, titles) in &grouped {
-            body.open("h2", &[]).text(name.as_str()).close("h2")
-                .open("p", &[("class", "muted small")])
-                .text(&format!("{} open {}", titles.len(), if titles.len() == 1 { "item" } else { "items" }))
-                .close("p")
-                .open("ul", &[("class", "rows")]);
-            for title in titles {
-                body.open("li", &[])
-                    .open("a", &[("href", &format!("/projects/{slug}/board"))]).text(title).close("a")
-                    .close("li");
+        body.open("p", &[("class", "muted small")])
+            .text(&format!(
+                "{} ranked items from {} open candidates{}.",
+                items.len(),
+                pool_size,
+                if signed_in { "; your active claims are hidden" } else { "" }
+            ))
+            .close("p");
+        body.open("div", &[("id", "queue-items"), ("class", "grid-responsive-2 rows")]);
+        for (index, item) in items.iter().enumerate() {
+            body.open("div", &[("class", "card"), ("data-queue-item", &item.id.to_string())]);
+            body.open("div", &[("class", "pill-row")])
+                .open("span", &[("class", "badge badge-slate")]).text(&format!("#{}", index + 1)).close("span")
+                .open("span", &[("class", "badge badge-indigo")]).text(item.project_name.as_str()).close("span")
+                .open("span", &[("class", "badge badge-amber")]).text(item.status.as_str()).close("span");
+            if !item.difficulty.is_empty() {
+                body.open("span", &[("class", "badge badge-purple")]).text(&format!("difficulty {}", item.difficulty)).close("span");
             }
-            body.close("ul");
+            if let Some(minutes) = item.time_budget_minutes {
+                body.open("span", &[("class", "badge badge-slate")]).text(&format!("{minutes} min")).close("span");
+            }
+            if item.needs_mentor {
+                body.open("span", &[("class", "badge badge-emerald")]).text("mentor offered").close("span");
+            }
+            body.close("div");
+            body.open("div", &[("class", "card-title")]);
+            body.open("a", &[
+                ("href", &format!("/projects/{}/features/{}", item.project_slug, item.id)),
+            ]).text(item.title.as_str()).close("a");
+            body.close("div");
+            body.open("p", &[("class", "muted small")]).text(item.why.as_str()).close("p");
+            if item.previously_claimed {
+                body.open("p", &[("class", "small")])
+                    .text("You picked this before — its lease ended, so it is available again.")
+                    .close("p");
+            }
+            if signed_in {
+                body.open("button", &[
+                    ("type", "button"),
+                    ("class", "btn"),
+                    ("data-queue-claim", &item.id.to_string()),
+                    ("data-queue-project", item.project_slug.as_str()),
+                ]).text("Claim for 14 days").close("button");
+                body.open("span", &[("class", "meta-item"), ("data-queue-status", &item.id.to_string())]).close("span");
+            } else {
+                body.open("a", &[("class", "btn"), ("href", "/login")]).text("Sign in to claim").close("a");
+            }
+            body.close("div");
         }
+        body.close("div");
     }
-    body.open("p", &[("class", "muted")])
-        .text("Sign in to vote, claim work or file a field report.")
-        .close("p");
+    if !signed_in {
+        body.open("p", &[("class", "muted")])
+            .text("Sign in to claim work; a claim is a 14-day lease and does not change the board.")
+            .close("p");
+    }
+    let scripts = format!(
+        r#"<script src="{}" defer></script>"#,
+        crate::shell::asset("/assets/js/contribute-queue.js")
+    );
+    body.raw(&scripts);
     let bootstrap = serde_json::json!({
         "route": "/contribute",
-        "items": rows.iter().map(|(slug, _name, title)| serde_json::json!({"project": slug, "title": title}))
-            .collect::<Vec<_>>(),
+        "queue": items.iter().map(|item| serde_json::json!({
+            "project": item.project_slug,
+            "project_name": item.project_name,
+            "id": item.id,
+            "title": item.title,
+            "score": item.score,
+            "project_relevance": item.project_relevance,
+            "issue_relevance": item.issue_relevance,
+            "previously_claimed": item.previously_claimed,
+        })).collect::<Vec<_>>(),
     });
     render(&headers, Page {
         title: "Contribute",
         path: "/contribute",
-        description: "Work you could pick up across the catalogue.",
+        description: "Work you could pick up, ranked by who it helps most.",
         bootstrap,
     }, body.finish())
 }

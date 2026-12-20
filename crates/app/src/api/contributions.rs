@@ -13,7 +13,7 @@ use serde::Deserialize;
 use serde_json::Value;
 
 use crate::api::identity::participation_decision;
-use crate::{internal, readable_project_segment, AppState};
+use crate::{bearer_user, internal, readable_project_segment, AppState};
 
 // ── The contribution feed, and the two reads under it ────────────────────────────────────────────────────────────
 
@@ -107,6 +107,35 @@ async fn next_vote_pair(
             "no unvoted pairs remain; every pair of this project's features has been compared by you",
         )),
     }
+}
+
+#[derive(Debug, Deserialize)]
+struct ContributeQueueQuery {
+    limit: Option<usize>,
+}
+
+/// `GET /api/v1/contribute/queue` — the ranked list a contributor visits for.
+///
+/// Optional auth: a signed-in caller's own active claims are already excluded by the query, and
+/// items they held before get `previously_claimed: true` once the lease has expired or been
+/// released. Anonymous callers see the same ranking with nothing personalised.
+async fn contribute_queue(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(query): Query<ContributeQueueQuery>,
+) -> Result<Json<Value>, ApiError> {
+    let viewer = bearer_user(&state, &headers).await?;
+    let limit = query.limit.unwrap_or(50).clamp(1, 200);
+    let (items, pool) =
+        concord_db::contributor_queue::queue(&state.pool, viewer.map(|user| user.id), limit)
+            .await
+            .map_err(internal)?;
+    Ok(Json(serde_json::json!({
+        "items": items,
+        "count": items.len(),
+        "pool": pool,
+        "limit": limit,
+    })))
 }
 
 #[derive(Debug, Deserialize)]
@@ -434,6 +463,10 @@ pub fn routes() -> Router<AppState> {
         .route(
             "/api/v1/contribute/next",
             axum::routing::get(contribute_next),
+        )
+        .route(
+            "/api/v1/contribute/queue",
+            axum::routing::get(contribute_queue),
         )
         .route(
             "/api/v1/projects/{slug}/work-items",

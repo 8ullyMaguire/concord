@@ -1,9 +1,8 @@
-"""Targeted guard for page-review row 14: /contribute had no heading and no grouping.
+"""Guard for the contribute queue page: heading, ranked rows, claim controls and lease copy.
 
-Measured live at both widths: title `🐴 Contribute — Concord` (23 chars), 0 h1
-and 0 eyebrows, 40 flat work-item rows, 0 status pills; main 1187px at 1440
-and 2441px at 390, overflow 0. The candidate adds the shared page-head and
-groups the same 40 rows under their project with a pluralised count.
+The page is now the contributor queue rendered from `concord_db::contributor_queue::queue`:
+ranked cards, a people-first explanation, and a claim button for signed-in readers (a link to
+sign in otherwise). The empty state keeps the phrase the page-review probe looks for.
 """
 
 import unittest
@@ -23,26 +22,35 @@ def contribute_source():
     return text[start:end]
 
 
-class TestContributeHeadAndGroups(unittest.TestCase):
+class TestContributeQueue(unittest.TestCase):
     def test_page_has_a_heading(self):
         src = contribute_source()
         self.assertIn('"page-eyebrow"', src)
         self.assertIn('"h1"', src)
 
-    def test_rows_are_grouped_by_project(self):
+    def test_page_renders_ranked_queue_cards(self):
         src = contribute_source()
-        self.assertIn("grouped", src)
-        self.assertIn('body.open("h2"', src)
-        self.assertIn('"rows"', src)
+        self.assertIn("contributor_queue::queue", src)
+        self.assertIn('"data-queue-item"', src)
+        self.assertIn('"data-queue-claim"', src)
+        self.assertIn("previously_claimed", src)
+        self.assertIn("Claim for 14 days", src)
 
-    def test_no_pluralisation_template(self):
-        self.assertNotIn("item(s)", contribute_source())
-
-    def test_links_and_cap_remain(self):
+    def test_page_explains_ranking_and_lease(self):
         src = contribute_source()
-        self.assertIn("/projects/{slug}/board", src)
-        self.assertIn("take(24)", src)
-        self.assertIn(">= 40", src)
+        self.assertIn("who it helps most", src)
+        self.assertIn("14 days", src)
+        self.assertIn("lease", src)
+
+    def test_signed_out_gets_a_sign_in_link_and_empty_state_phrase(self):
+        src = contribute_source()
+        self.assertIn('"/login"', src)
+        self.assertIn("No project is offering work right now", src)
+        self.assertIn("rows", src)
+
+    def test_script_asset_is_embedded(self):
+        src = contribute_source()
+        self.assertIn("contribute-queue.js", src)
 
 
 if __name__ == "__main__":
