@@ -33,14 +33,22 @@ class TestContributeQueue(unittest.TestCase):
         self.assertIn("contributor_queue::queue", src)
         self.assertIn('"data-queue-item"', src)
         self.assertIn('"data-queue-claim"', src)
+        self.assertIn('"data-queue-kind"', src)
         self.assertIn("previously_claimed", src)
-        self.assertIn("Claim for 14 days", src)
+        self.assertIn("Claim for {} days", src)
 
     def test_page_explains_ranking_and_lease(self):
         src = contribute_source()
         self.assertIn("who it helps most", src)
-        self.assertIn("14 days", src)
+        self.assertIn("14-day lease", src)
         self.assertIn("lease", src)
+
+    def test_v2_surfaces_leases_preferences_and_complaints(self):
+        src = contribute_source()
+        self.assertIn("active_leases", src)
+        self.assertIn("contributor-preferences", src)
+        self.assertIn("retention", src)
+        self.assertIn("complaint", src)
 
     def test_signed_out_gets_a_sign_in_link_and_empty_state_phrase(self):
         src = contribute_source()

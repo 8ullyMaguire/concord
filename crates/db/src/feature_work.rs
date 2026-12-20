@@ -16,24 +16,150 @@
 
 use sqlx::{PgPool, Row};
 
-/// How long a claim stays alive without renewal.
+/// How long a claim stays alive without renewal when the project has not chosen otherwise.
 pub const LEASE_DAYS: i64 = 14;
 
-/// Release every live claim whose lease has run out.
-///
-/// Called at the start of every claim / work-item / queue read so an expired claim cannot
-/// block a newcomer. The row stays (`released_at` set) — expiry is a withdrawal, not a deletion.
+/// The deterministic 50/50 ranking preset for a viewer. Anonymous readers and even user
+/// ids get `balanced`; odd user ids get `issue_first`. Stored on every claim so retention
+/// can compare outcomes without a separate assignment table.
+#[must_use]
+pub fn variant_for(user_id: Option<i64>) -> &'static str {
+    match user_id {
+        Some(id) if id.rem_euclid(2) == 1 => "issue_first",
+        _ => "balanced",
+    }
+}
+
+/// The owning project's lease length in days.
 ///
 /// # Errors
 /// `sqlx::Error`.
-pub async fn expire_leases(pool: &PgPool) -> Result<u64, sqlx::Error> {
-    let result = sqlx::query(
+pub async fn lease_days_for(pool: &PgPool, project_id: i64) -> Result<i64, sqlx::Error> {
+    sqlx::query_scalar("select coalesce(max(claim_lease_days), $2)::bigint from projects where id = $1")
+        .bind(project_id)
+        .bind(LEASE_DAYS)
+        .fetch_one(pool)
+        .await
+}
+
+/// Set a project's lease length (1..=90).
+///
+/// # Errors
+/// `sqlx::Error`.
+pub async fn set_lease_days(pool: &PgPool, project_id: i64, days: i64) -> Result<(), sqlx::Error> {
+    sqlx::query("update projects set claim_lease_days = $2, updated_at = now() where id = $1")
+        .bind(project_id)
+        .bind(days)
+        .execute(pool)
+        .await?;
+    Ok(())
+}
+
+/// Release every expired live claim and remind holders whose leases end within three days.
+///
+/// Called at the start of every claim / work-item / queue read so an expired claim cannot
+/// block a newcomer. The row stays (`released_at` set) — expiry is a withdrawal, not a deletion.
+/// A reminder is written once: `reminded_at` makes repeated sweeps idempotent.
+///
+/// # Errors
+/// `sqlx::Error`.
+pub async fn sweep_leases(pool: &PgPool) -> Result<u64, sqlx::Error> {
+    let mut expired = sqlx::query(
         "update work_item_claims set released_at = now()
           where released_at is null and expires_at <= now()",
     )
     .execute(pool)
+    .await?
+    .rows_affected();
+    expired += sqlx::query(
+        "update complaint_claims set released_at = now()
+          where released_at is null and expires_at <= now()",
+    )
+    .execute(pool)
+    .await?
+    .rows_affected();
+
+    let now = crate::now_unix();
+    let feature_reminders = sqlx::query_as::<_, (i64, i64, i64, String, String, f64)>(
+        "select wc.feature_id, wc.user_id, p.id, p.slug, f.title,
+                extract(epoch from wc.expires_at)::double precision
+           from work_item_claims wc
+           join features f on f.id = wc.feature_id
+           join projects p on p.id = f.project_id
+          where wc.released_at is null and wc.reminded_at is null
+            and wc.expires_at > now() and wc.expires_at <= now() + interval '3 days'",
+    )
+    .fetch_all(pool)
     .await?;
-    Ok(result.rows_affected())
+    for (feature_id, user_id, project_id, slug, title, expires_at) in feature_reminders {
+        let days = (((expires_at - now) / 86400.0).ceil() as i64).max(1);
+        sqlx::query(
+            "insert into notifications (user_id, kind, project_id, subject_id, title, reason, actor_id, created_at)
+             values ($1, 'work_item_lease_expiring', $2, $3, $4, $5, null, now())",
+        )
+        .bind(user_id)
+        .bind(project_id)
+        .bind(feature_id)
+        .bind(format!("Your claim on \"{title}\" expires in {days} day(s)"))
+        .bind(format!(
+            "Lease in {slug} ends soon. Renew it from your contributor queue or the project page to keep it."
+        ))
+        .execute(pool)
+        .await?;
+        sqlx::query(
+            "update work_item_claims set reminded_at = now()
+              where feature_id = $1 and user_id = $2 and released_at is null",
+        )
+        .bind(feature_id)
+        .bind(user_id)
+        .execute(pool)
+        .await?;
+    }
+
+    let complaint_reminders = sqlx::query_as::<_, (i64, i64, i64, String, String, f64)>(
+        "select cc.complaint_id, cc.user_id, p.id, p.slug, c.title,
+                extract(epoch from cc.expires_at)::double precision
+           from complaint_claims cc
+           join complaints c on c.id = cc.complaint_id
+           join projects p on p.id = c.project_id
+          where cc.released_at is null and cc.reminded_at is null
+            and cc.expires_at > now() and cc.expires_at <= now() + interval '3 days'",
+    )
+    .fetch_all(pool)
+    .await?;
+    for (complaint_id, user_id, project_id, slug, title, expires_at) in complaint_reminders {
+        let days = (((expires_at - now) / 86400.0).ceil() as i64).max(1);
+        sqlx::query(
+            "insert into notifications (user_id, kind, project_id, subject_id, title, reason, actor_id, created_at)
+             values ($1, 'complaint_claim_expiring', $2, $3, $4, $5, null, now())",
+        )
+        .bind(user_id)
+        .bind(project_id)
+        .bind(complaint_id)
+        .bind(format!("Your claim on complaint \"{title}\" expires in {days} day(s)"))
+        .bind(format!(
+            "Lease in {slug} ends soon. Renew it from your contributor queue or the project page to keep it."
+        ))
+        .execute(pool)
+        .await?;
+        sqlx::query(
+            "update complaint_claims set reminded_at = now()
+              where complaint_id = $1 and user_id = $2 and released_at is null",
+        )
+        .bind(complaint_id)
+        .bind(user_id)
+        .execute(pool)
+        .await?;
+    }
+    Ok(expired)
+}
+
+/// Backwards-compatible name for [`sweep_leases`].
+///
+/// # Errors
+/// `sqlx::Error`.
+pub async fn expire_leases(pool: &PgPool) -> Result<u64, sqlx::Error> {
+    sweep_leases(pool).await
 }
 
 /// Which statuses a claim may be taken on.
@@ -77,6 +203,12 @@ pub struct WorkItem {
     /// When the live lease expires, as Unix seconds; absent when nobody holds it.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub claimed_until: Option<f64>,
+    /// Display name of the holder, when somebody holds it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub claimed_by_name: Option<String>,
+    /// Whether the caller of the current request holds the live claim. Filled in by the API
+    /// handler that knows the viewer; the database read itself does not.
+    pub claimed_by_you: bool,
     /// The impact ratio, when one has been computed.
     pub impact_ratio: f64,
 }
@@ -113,7 +245,10 @@ pub async fn work_item(
                 (select wc.user_id from work_item_claims wc
                   where wc.feature_id = f.id and wc.released_at is null and wc.expires_at > now()) as claimed_by,
                 (select extract(epoch from wc.expires_at)::double precision from work_item_claims wc
-                  where wc.feature_id = f.id and wc.released_at is null and wc.expires_at > now()) as claimed_until
+                  where wc.feature_id = f.id and wc.released_at is null and wc.expires_at > now()) as claimed_until,
+                (select coalesce(nullif(u.display_name, ''), u.username)
+                   from work_item_claims wc join users u on u.id = wc.user_id
+                  where wc.feature_id = f.id and wc.released_at is null and wc.expires_at > now()) as claimed_by_name
            from features f where f.id = $1 and f.project_id = $2",
     )
     .bind(feature_id)
@@ -131,6 +266,8 @@ pub async fn work_item(
         needs_mentor: row.get("needs_mentor"),
         claimed_by: row.get("claimed_by"),
         claimed_until: row.get("claimed_until"),
+        claimed_by_name: row.get("claimed_by_name"),
+        claimed_by_you: false,
         impact_ratio: row.get("impact_ratio"),
     }))
 }
@@ -160,6 +297,8 @@ pub async fn claim(
             "a {status} feature cannot be claimed; only ready or in_progress work can"
         ))));
     }
+    let lease_days = lease_days_for(pool, project_id).await?;
+    let variant = variant_for(Some(user_id));
     // Already yours: renewing the lease is idempotent rather than a 409 about yourself.
     let holder: Option<i64> = sqlx::query_scalar(
         "select user_id from work_item_claims
@@ -172,12 +311,14 @@ pub async fn claim(
         Some(existing) if existing == user_id => {
             sqlx::query(
                 "update work_item_claims
-                    set expires_at = now() + make_interval(days => $2::int)
+                    set expires_at = now() + make_interval(days => $2::int),
+                        reminded_at = null, variant = $4
                   where feature_id = $1 and user_id = $3 and released_at is null",
             )
             .bind(feature_id)
-            .bind(LEASE_DAYS)
+            .bind(lease_days)
             .bind(user_id)
+            .bind(variant)
             .execute(pool)
             .await?;
             return Ok(Ok(()));
@@ -190,12 +331,16 @@ pub async fn claim(
         None => {}
     }
     let inserted = sqlx::query(
-        "insert into work_item_claims (feature_id, user_id, claimed_at, expires_at)
-         values ($1, $2, now(), now() + make_interval(days => $3::int))",
+        "insert into work_item_claims (feature_id, user_id, claimed_at, released_at, expires_at, reminded_at, variant)
+         values ($1, $2, now(), null, now() + make_interval(days => $3::int), null, $4)
+         on conflict (feature_id, user_id) do update
+           set claimed_at = now(), released_at = null, expires_at = excluded.expires_at,
+               reminded_at = null, variant = excluded.variant",
     )
     .bind(feature_id)
     .bind(user_id)
-    .bind(LEASE_DAYS)
+    .bind(lease_days)
+    .bind(variant)
     .execute(pool)
     .await;
     if let Err(error) = inserted {
@@ -248,15 +393,16 @@ pub async fn renew_claim(
     user_id: i64,
 ) -> Result<Result<(), Refused>, sqlx::Error> {
     expire_leases(pool).await?;
+    let lease_days = lease_days_for(pool, project_id).await?;
     let renewed = sqlx::query(
         "update work_item_claims
-            set expires_at = now() + make_interval(days => $3::int)
+            set expires_at = now() + make_interval(days => $3::int), reminded_at = null
           where feature_id = $1 and user_id = $2 and released_at is null
             and feature_id in (select id from features where project_id = $4)",
     )
     .bind(feature_id)
     .bind(user_id)
-    .bind(LEASE_DAYS)
+    .bind(lease_days)
     .bind(project_id)
     .execute(pool)
     .await?;

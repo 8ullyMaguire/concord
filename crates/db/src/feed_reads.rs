@@ -29,9 +29,14 @@ const COMPARABLE: [&str; 5] = ["draft", "discussion", "consensus", "ready", "in_
 /// `sqlx::Error`.
 pub async fn work_items(pool: &PgPool, project_id: i64) -> Result<Vec<WorkItem>, sqlx::Error> {
     crate::feature_work::expire_leases(pool).await?;
-    // Complaints are a second kind of work item: the panel must tell a reader that an open complaint still needs
-    // validating, not silently omit it. Claims and labels remain feature-only, so a complaint carries no claim or size.
-    let rows = sqlx::query_as::<_, (String, i64, i64, String, String, String, Option<i64>, bool, Option<i64>, Option<f64>, f64)>(
+    // Complaints are a second kind of work item: open ones can be claimed for validation.
+    let rows = sqlx::query_as::<
+        _,
+        (
+            String, i64, i64, String, String, String, Option<i64>, bool,
+            Option<i64>, Option<f64>, Option<String>, f64,
+        ),
+    >(
         // `claimed_by` is NOT a column on `features`: a claim is a row in `work_item_claims` that has not been released, which is
         // what makes the history of who held a task survive the release. The live claim is the newest unexpired one.
         "select 'feature'::text as kind, f.id, f.project_id, f.title, f.status,
@@ -43,12 +48,27 @@ pub async fn work_items(pool: &PgPool, project_id: i64) -> Result<Vec<WorkItem>,
                 (select extract(epoch from c.expires_at)::double precision from work_item_claims c
                   where c.feature_id = f.id and c.released_at is null and c.expires_at > now()
                   order by c.claimed_at desc, c.user_id limit 1),
+                (select coalesce(nullif(u.display_name, ''), u.username)
+                   from work_item_claims c join users u on u.id = c.user_id
+                  where c.feature_id = f.id and c.released_at is null and c.expires_at > now()
+                  order by c.claimed_at desc, c.user_id limit 1),
                 coalesce(f.impact_ratio, 0)::double precision
            from features f
           where f.project_id = $1 and f.status <> 'draft'
           union all
          select 'complaint'::text, c.id, c.project_id, c.title, c.status,
-                ''::text, null::bigint, false, null::bigint, null::double precision, 0::double precision
+                ''::text, null::bigint, false,
+                (select cc.user_id from complaint_claims cc
+                  where cc.complaint_id = c.id and cc.released_at is null and cc.expires_at > now()
+                  order by cc.claimed_at desc, cc.user_id limit 1),
+                (select extract(epoch from cc.expires_at)::double precision from complaint_claims cc
+                  where cc.complaint_id = c.id and cc.released_at is null and cc.expires_at > now()
+                  order by cc.claimed_at desc, cc.user_id limit 1),
+                (select coalesce(nullif(u.display_name, ''), u.username)
+                   from complaint_claims cc join users u on u.id = cc.user_id
+                  where cc.complaint_id = c.id and cc.released_at is null and cc.expires_at > now()
+                  order by cc.claimed_at desc, cc.user_id limit 1),
+                0::double precision
            from complaints c
           where c.project_id = $1
           order by id",
@@ -58,8 +78,11 @@ pub async fn work_items(pool: &PgPool, project_id: i64) -> Result<Vec<WorkItem>,
     .await?;
     let mut items: Vec<WorkItem> = rows
         .into_iter()
-        .map(|(kind, id, project_id, title, status, difficulty, minutes, needs_mentor, claimed_by, claimed_until, impact)| {
-            WorkItem {
+        .map(
+            |(
+                kind, id, project_id, title, status, difficulty, minutes, needs_mentor,
+                claimed_by, claimed_until, claimed_by_name, impact,
+            )| WorkItem {
                 kind,
                 id,
                 project_id,
@@ -70,9 +93,11 @@ pub async fn work_items(pool: &PgPool, project_id: i64) -> Result<Vec<WorkItem>,
                 needs_mentor,
                 claimed_by,
                 claimed_until,
+                claimed_by_name,
+                claimed_by_you: false,
                 impact_ratio: impact,
-            }
-        })
+            },
+        )
         .collect();
     // The panel puts the cheapest real contribution first: a complaint needs validating before anyone can
     // implement it. Among features, a sized task precedes an unsized one, which is not yet pick-up-able.

@@ -209,6 +209,54 @@ async fn set_intake_mode(
 
 
 
+/// `GET /api/v1/projects/{slug}/lease-days` — how long a claim lease lasts in this project.
+async fn get_lease_days(
+    State(state): State<AppState>,
+    Path(project_segment): Path<String>,
+    headers: HeaderMap,
+) -> Result<Json<serde_json::Value>, ApiError> {
+    let project = readable_project_segment(&state, &project_segment, &headers).await?;
+    let days = concord_db::feature_work::lease_days_for(&state.pool, project.id)
+        .await
+        .map_err(internal)?;
+    Ok(Json(serde_json::json!({ "lease_days": days })))
+}
+
+/// `PUT /api/v1/projects/{slug}/lease-days` — set the claim lease length (1..=90 days).
+async fn set_lease_days(
+    State(state): State<AppState>,
+    Path(project_segment): Path<String>,
+    Extension(user): Extension<concord_db::auth::User>,
+    headers: HeaderMap,
+    Json(body): Json<serde_json::Value>,
+) -> Result<Json<serde_json::Value>, ApiError> {
+    let project = readable_project_segment(&state, &project_segment, &headers).await?;
+    require_role(&state, &project, "maintainer", &user).await?;
+    let days = body
+        .get("lease_days")
+        .and_then(serde_json::Value::as_i64)
+        .ok_or_else(|| ApiError::invalid_request("lease_days must be an integer between 1 and 90"))?;
+    if !(1..=90).contains(&days) {
+        return Err(ApiError::invalid_request(
+            "lease_days must be between 1 and 90",
+        ));
+    }
+    concord_db::feature_work::set_lease_days(&state.pool, project.id, days)
+        .await
+        .map_err(internal)?;
+    write_audit(
+        &state,
+        Some(project.id),
+        user.id,
+        "set_lease_days",
+        "project",
+        project.id,
+        &format!("lease_days={days}"),
+    )
+    .await?;
+    Ok(Json(serde_json::json!({ "lease_days": days })))
+}
+
 /// Project settings routes, typed on `AppState` (D-18).
 pub fn routes() -> Router<AppState> {
     Router::new()
@@ -227,5 +275,9 @@ pub fn routes() -> Router<AppState> {
         .route(
             "/api/v1/projects/{project_id}/intake-mode",
             axum::routing::put(set_intake_mode),
+        )
+        .route(
+            "/api/v1/projects/{slug}/lease-days",
+            axum::routing::get(get_lease_days).put(set_lease_days),
         )
 }

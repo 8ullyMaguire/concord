@@ -9,8 +9,8 @@ use axum::{
 use polaris_core::ApiError;
 
 use crate::{
-    bearer_user, caller_feature, feature_for, internal, project_for, readable, readable_project_segment,
-    require_role, write_audit, AppState,
+    bearer_user, caller_complaint, caller_feature, feature_for, internal, project_for, readable,
+    readable_project_segment, require_role, write_audit, AppState,
 };
 
 /// `GET /api/v1/projects/{slug}/features/{feature}/deps` — blocked_by, blocks, and what is still open.
@@ -119,10 +119,11 @@ async fn claim_work_item(
         .await
         .map_err(internal)?
         .map_err(feature_work_refusal)?;
-    let item = concord_db::feature_work::work_item(&state.pool, project.id, feature_id)
+    let mut item = concord_db::feature_work::work_item(&state.pool, project.id, feature_id)
         .await
         .map_err(internal)?
         .ok_or_else(|| ApiError::not_found("no such feature in this project"))?;
+    item.claimed_by_you = true;
     Ok((StatusCode::CREATED, Json(serde_json::to_value(item).map_err(internal)?)))
 }
 
@@ -142,10 +143,11 @@ async fn renew_claim(
         .await
         .map_err(internal)?
         .map_err(|_| ApiError::not_found("no claim of yours on this feature"))?;
-    let item = concord_db::feature_work::work_item(&state.pool, project.id, feature_id)
+    let mut item = concord_db::feature_work::work_item(&state.pool, project.id, feature_id)
         .await
         .map_err(internal)?
         .ok_or_else(|| ApiError::not_found("no such feature in this project"))?;
+    item.claimed_by_you = true;
     Ok(Json(serde_json::to_value(item).map_err(internal)?))
 }
 
@@ -166,6 +168,77 @@ async fn release_claim(
         .await
         .map_err(internal)?
         .map_err(|_| ApiError::not_found("no claim of yours on this feature"))?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+/// `POST /projects/{id}/complaints/{complaint}/claim` — take the single live complaint lease.
+///
+/// Only `open` complaints are claimable: claiming one means "I will validate this", and a
+/// validated/rejected complaint already had that decision made.
+async fn claim_complaint(
+    State(state): State<AppState>,
+    Path((project_segment, complaint)): Path<(String, String)>,
+    Extension(user): Extension<concord_db::auth::User>,
+    headers: HeaderMap,
+) -> Result<impl axum::response::IntoResponse, ApiError> {
+    let project = readable_project_segment(&state, &project_segment, &headers).await?;
+    require_role(&state, &project, "contributor", &user).await?;
+    let complaint_id = caller_complaint(&state, &project, &complaint).await?.id;
+    concord_db::complaint_work::claim(&state.pool, project.id, complaint_id, user.id)
+        .await
+        .map_err(internal)?
+        .map_err(feature_work_refusal)?;
+    let until = concord_db::complaint_work::active_claim_until(&state.pool, complaint_id, user.id)
+        .await
+        .map_err(internal)?;
+    Ok((
+        StatusCode::CREATED,
+        Json(serde_json::json!({
+            "kind": "complaint",
+            "id": complaint_id,
+            "claimed_by_you": true,
+            "claimed_until": until,
+        })),
+    ))
+}
+
+/// `POST /projects/{id}/complaints/{complaint}/claim/renew` — extend a complaint lease you hold.
+async fn renew_complaint_claim(
+    State(state): State<AppState>,
+    Path((project_segment, complaint)): Path<(String, String)>,
+    Extension(user): Extension<concord_db::auth::User>,
+    headers: HeaderMap,
+) -> Result<Json<serde_json::Value>, ApiError> {
+    let project = readable_project_segment(&state, &project_segment, &headers).await?;
+    let complaint_id = caller_complaint(&state, &project, &complaint).await?.id;
+    concord_db::complaint_work::renew(&state.pool, project.id, complaint_id, user.id)
+        .await
+        .map_err(internal)?
+        .map_err(|_| ApiError::not_found("no claim of yours on this complaint"))?;
+    let until = concord_db::complaint_work::active_claim_until(&state.pool, complaint_id, user.id)
+        .await
+        .map_err(internal)?;
+    Ok(Json(serde_json::json!({
+        "kind": "complaint",
+        "id": complaint_id,
+        "claimed_by_you": true,
+        "claimed_until": until,
+    })))
+}
+
+/// `DELETE /projects/{id}/complaints/{complaint}/claim` — release a complaint claim.
+async fn release_complaint_claim(
+    State(state): State<AppState>,
+    Path((project_segment, complaint)): Path<(String, String)>,
+    Extension(user): Extension<concord_db::auth::User>,
+    headers: HeaderMap,
+) -> Result<StatusCode, ApiError> {
+    let project = readable_project_segment(&state, &project_segment, &headers).await?;
+    let complaint_id = caller_complaint(&state, &project, &complaint).await?.id;
+    concord_db::complaint_work::release(&state.pool, project.id, complaint_id, user.id)
+        .await
+        .map_err(internal)?
+        .map_err(|_| ApiError::not_found("no claim of yours on this complaint"))?;
     Ok(StatusCode::NO_CONTENT)
 }
 
@@ -331,5 +404,13 @@ pub fn routes() -> Router<AppState> {
         .route(
             "/api/v1/projects/{slug}/features/{feature}/claim/renew",
             axum::routing::post(renew_claim),
+        )
+        .route(
+            "/api/v1/projects/{slug}/complaints/{complaint}/claim",
+            axum::routing::post(claim_complaint).delete(release_complaint_claim),
+        )
+        .route(
+            "/api/v1/projects/{slug}/complaints/{complaint}/claim/renew",
+            axum::routing::post(renew_complaint_claim),
         )
 }

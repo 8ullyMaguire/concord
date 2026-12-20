@@ -141,7 +141,15 @@ function workItemsSection(items, p) {
     var action = '';
     if (w.kind === 'feature') {
       if (w.claimed_by) {
-        action = '<span class="meta-item" data-claimed="' + esc(w.id) + '">claimed by another contributor</span>';
+        var expiry = w.claimed_until
+          ? ' until ' + new Date(w.claimed_until * 1000).toISOString().slice(0, 10)
+          : '';
+        action = '<span class="meta-item" data-claimed="' + esc(w.id) + '">claimed by ' +
+          esc(w.claimed_by_name || 'a contributor') + esc(expiry) + '</span>';
+        if (w.claimed_by_you) {
+          action += ' <button type="button" class="btn" data-claim-renew="' + esc(w.id) + '">Renew</button>' +
+            ' <button type="button" class="btn btn-ghost" data-claim-release="' + esc(w.id) + '">Release</button>';
+        }
       } else if (!signedIn) {
         // The claim needs an account and a membership. Offering the button to a signed-out
         // visitor is offering a control whose only possible answer is 401.
@@ -238,6 +246,33 @@ function wireWorkItems(box, slug) {
         .catch(function () {
           btn.disabled = false;
           btn.textContent = 'Claim this';
+        });
+    });
+  });
+
+  var renews = box.querySelectorAll('[data-claim-renew]');
+  Array.prototype.forEach.call(renews, function (btn) {
+    btn.addEventListener('click', function () {
+      var id = btn.getAttribute('data-claim-renew');
+      btn.disabled = true;
+      sendJSON('POST', '/api/v1/projects/' + encodeURIComponent(slug) + '/features/' + id + '/claim/renew', {})
+        .then(function (res) {
+          if (res.ok) { btn.textContent = 'Renewed'; return; }
+          btn.disabled = false;
+          btn.textContent = res.status === 404 ? 'No claim to renew' : 'Renew failed';
+        });
+    });
+  });
+  var releases = box.querySelectorAll('[data-claim-release]');
+  Array.prototype.forEach.call(releases, function (btn) {
+    btn.addEventListener('click', function () {
+      var id = btn.getAttribute('data-claim-release');
+      btn.disabled = true;
+      sendJSON('DELETE', '/api/v1/projects/' + encodeURIComponent(slug) + '/features/' + id + '/claim', {})
+        .then(function (res) {
+          if (res.ok) { btn.textContent = 'Released'; return; }
+          btn.disabled = false;
+          btn.textContent = 'Release failed';
         });
     });
   });

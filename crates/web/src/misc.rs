@@ -158,16 +158,87 @@ pub async fn contribute(State(pool): State<PgPool>, headers: HeaderMap) -> Respo
         Err(error) => return crate::error_page(&headers, "the contributor queue could not be read", &error.to_string()),
     };
     let signed_in = viewer.is_some();
+    let leases = match viewer.as_ref() {
+        Some(user) => match concord_db::contributor_queue::active_leases(&pool, user.id).await {
+            Ok(leases) => leases,
+            Err(error) => return crate::error_page(&headers, "your active leases could not be read", &error.to_string()),
+        },
+        None => Vec::new(),
+    };
+    let prefs = match viewer.as_ref() {
+        Some(user) => concord_db::contributor_queue::preferences(&pool, user.id).await.unwrap_or_default(),
+        None => concord_db::contributor_queue::Preferences::default(),
+    };
+    let report = concord_db::contributor_queue::retention(&pool).await.ok();
     let mut body = Html::new();
     body.open("div", &[("class", "page-head")])
         .open("div", &[("class", "page-head-main")])
         .open("span", &[("class", "page-eyebrow")]).text("Help out").close("span")
         .open("h1", &[("class", "page-title-lg")]).text("Contribute").close("h1")
         .open("p", &[("class", "page-lede")])
-        .text("Open work ranked by who it helps most. Pick an issue and it leaves your list for 14 days; if you forget, the lease expires and it comes back.")
+        .text("Open work ranked by who it helps most. Pick an issue and it leaves your list for its lease period; if you forget, the lease expires and it comes back.")
         .close("p")
         .close("div")
         .close("div");
+    if let Some(report) = report {
+        if report.claims_total > 0 {
+            body.open("p", &[("class", "muted small"), ("data-queue-retention", "1")])
+                .text(&format!(
+                    "Claim outcomes: {} claim(s), {} active, {} shipped, {} expired unused.",
+                    report.claims_total, report.active, report.converted, report.expired_unused
+                ))
+                .close("p");
+        }
+    }
+    if signed_in && !leases.is_empty() {
+        body.open("h2", &[("class", "section-title")]).text("Your active leases").close("h2");
+        body.open("div", &[("class", "rows"), ("id", "active-leases")]);
+        for lease in &leases {
+            let key = format!("{}:{}", lease.project_slug, lease.id);
+            let id_text = lease.id.to_string();
+            let renew_attrs = [
+                ("type", "button"),
+                ("class", "btn"),
+                ("data-lease-renew", "1"),
+                ("data-lease-kind", lease.kind.as_str()),
+                ("data-lease-project", lease.project_slug.as_str()),
+                ("data-lease-id", id_text.as_str()),
+            ];
+            let release_attrs = [
+                ("type", "button"),
+                ("class", "btn btn-ghost"),
+                ("data-lease-release", "1"),
+                ("data-lease-kind", lease.kind.as_str()),
+                ("data-lease-project", lease.project_slug.as_str()),
+                ("data-lease-id", id_text.as_str()),
+            ];
+            body.open("div", &[("class", "card"), ("data-lease-card", &key)]);
+            body.open("div", &[("class", "card-title")]).text(lease.title.as_str()).close("div");
+            body.open("p", &[("class", "muted small")]).text(&format!(
+                "{} — {} — ends {}",
+                lease.project_name, lease.kind,
+                crate::datetime(lease.expires_at)
+            )).close("p");
+            body.open("button", &renew_attrs).text("Renew").close("button");
+            body.open("button", &release_attrs).text("Release").close("button");
+            body.open("span", &[("class", "meta-item"), ("data-lease-status", &key)]).close("span");
+            body.close("div");
+        }
+        body.close("div");
+    }
+    if signed_in {
+        let interests_value = prefs.interests.join(", ");
+        let languages_value = prefs.languages.join(", ");
+        body.open("form", &[("class", "card"), ("id", "contributor-preferences")])
+            .open("h2", &[("class", "section-title")]).text("What do you want to see?").close("h2")
+            .open("label", &[("for", "pref-interests")]).text("Interests (project tags, comma separated)").close("label")
+            .open("input", &[("id", "pref-interests"), ("name", "interests"), ("value", &interests_value), ("placeholder", "rust, cli, testing")]).close("input")
+            .open("label", &[("for", "pref-languages")]).text("Languages (comma separated)").close("label")
+            .open("input", &[("id", "pref-languages"), ("name", "languages"), ("value", &languages_value), ("placeholder", "rust, python")]).close("input")
+            .open("button", &[("type", "submit"), ("class", "btn")]).text("Save preferences").close("button")
+            .open("span", &[("class", "meta-item"), ("data-prefs-status", "1")]).close("span")
+            .close("form");
+    }
     if items.is_empty() {
         body.open("p", &[("class", "empty")])
             .text("No project is offering work right now. Items appear when a project moves a feature to ready or in progress and nobody holds its lease.")
@@ -199,9 +270,13 @@ pub async fn contribute(State(pool): State<PgPool>, headers: HeaderMap) -> Respo
             }
             body.close("div");
             body.open("div", &[("class", "card-title")]);
-            body.open("a", &[
-                ("href", &format!("/projects/{}/features/{}", item.project_slug, item.id)),
-            ]).text(item.title.as_str()).close("a");
+            if item.kind == "complaint" {
+                body.open("a", &[("href", &format!("/projects/{}#complaints", item.project_slug))])
+                    .text(item.title.as_str()).close("a");
+            } else {
+                body.open("a", &[("href", &format!("/projects/{}/features/{}", item.project_slug, item.id))])
+                    .text(item.title.as_str()).close("a");
+            }
             body.close("div");
             body.open("p", &[("class", "muted small")]).text(item.why.as_str()).close("p");
             if item.previously_claimed {
@@ -214,8 +289,9 @@ pub async fn contribute(State(pool): State<PgPool>, headers: HeaderMap) -> Respo
                     ("type", "button"),
                     ("class", "btn"),
                     ("data-queue-claim", &item.id.to_string()),
+                    ("data-queue-kind", item.kind.as_str()),
                     ("data-queue-project", item.project_slug.as_str()),
-                ]).text("Claim for 14 days").close("button");
+                ]).text(&format!("Claim for {} days", item.lease_days)).close("button");
                 body.open("span", &[("class", "meta-item"), ("data-queue-status", &item.id.to_string())]).close("span");
             } else {
                 body.open("a", &[("class", "btn"), ("href", "/login")]).text("Sign in to claim").close("a");

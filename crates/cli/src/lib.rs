@@ -169,6 +169,7 @@ pub async fn run() -> anyhow::Result<()> {
         "statsnapshot" => statsnapshot(&pool, &args).await,
         "proposalsweep" => proposalsweep(&pool, &args).await,
         "dormancysweep" => dormancysweep(&pool, &args).await,
+        "leasesweep" => leasesweep(&pool).await,
         "migrate" => migrate(&pool, &args).await,
         "granttrust" => granttrust(&pool, &args).await,
         "capableseed" => capableseed(&pool, &args).await,
@@ -176,6 +177,13 @@ pub async fn run() -> anyhow::Result<()> {
         "embedbackfill" => embedbackfill(&pool, &args).await,
         other => anyhow::bail!("unknown command {other}"),
     }
+}
+
+/// `leasesweep` — expire lapsed claim leases and remind holders whose lease ends within 3 days.
+async fn leasesweep(pool: &sqlx::PgPool) -> anyhow::Result<()> {
+    let expired = concord_db::feature_work::sweep_leases(pool).await?;
+    println!("leasesweep: {expired} lease(s) expired; reminders written for leases ending within 3 days");
+    Ok(())
 }
 
 /// `statsnapshot` — record today's row, and one row per project.

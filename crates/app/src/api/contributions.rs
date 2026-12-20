@@ -27,9 +27,15 @@ async fn list_work_items(
     headers: HeaderMap,
 ) -> Result<Json<Value>, ApiError> {
     let project = readable_project_segment(&state, &project_segment, &headers).await?;
-    let items = concord_db::feed_reads::work_items(&state.pool, project.id)
+    let user = bearer_user(&state, &headers).await?;
+    let mut items = concord_db::feed_reads::work_items(&state.pool, project.id)
         .await
         .map_err(internal)?;
+    for item in &mut items {
+        item.claimed_by_you = user
+            .as_ref()
+            .is_some_and(|viewer| item.claimed_by == Some(viewer.id));
+    }
     Ok(Json(serde_json::to_value(items).map_err(internal)?))
 }
 
@@ -126,6 +132,7 @@ async fn contribute_queue(
 ) -> Result<Json<Value>, ApiError> {
     let viewer = bearer_user(&state, &headers).await?;
     let limit = query.limit.unwrap_or(50).clamp(1, 200);
+    let variant = concord_db::feature_work::variant_for(viewer.as_ref().map(|user| user.id));
     let (items, pool) =
         concord_db::contributor_queue::queue(&state.pool, viewer.map(|user| user.id), limit)
             .await
@@ -135,7 +142,87 @@ async fn contribute_queue(
         "count": items.len(),
         "pool": pool,
         "limit": limit,
+        "variant": variant,
     })))
+}
+
+/// `GET /api/v1/contribute/queue/retention` — aggregate outcomes of the queue's leases.
+///
+/// Public aggregate only: no per-user rows, no tracking beyond the claim episodes themselves.
+async fn queue_retention(State(state): State<AppState>) -> Result<Json<Value>, ApiError> {
+    let report = concord_db::contributor_queue::retention(&state.pool)
+        .await
+        .map_err(internal)?;
+    Ok(Json(serde_json::to_value(report).map_err(internal)?))
+}
+
+/// `GET /api/v1/me/contributor-preferences` — what the signed-in reader wants to see.
+async fn get_preferences(
+    State(state): State<AppState>,
+    Extension(user): Extension<concord_db::auth::User>,
+) -> Result<Json<Value>, ApiError> {
+    let prefs = concord_db::contributor_queue::preferences(&state.pool, user.id)
+        .await
+        .map_err(internal)?;
+    Ok(Json(serde_json::to_value(prefs).map_err(internal)?))
+}
+
+fn clean_pref_list(value: Option<&Value>, label: &str) -> Result<Vec<String>, ApiError> {
+    let Some(value) = value else {
+        return Ok(Vec::new());
+    };
+    let Some(items) = value.as_array() else {
+        return Err(ApiError::invalid_request(format!(
+            "{label} must be an array of names"
+        )));
+    };
+    if items.len() > 20 {
+        return Err(ApiError::invalid_request(format!(
+            "{label} accepts at most 20 names"
+        )));
+    }
+    let mut out = Vec::new();
+    let mut seen = std::collections::HashSet::new();
+    for item in items {
+        let Some(raw) = item.as_str() else {
+            return Err(ApiError::invalid_request(format!(
+                "{label} must contain only strings"
+            )));
+        };
+        let trimmed = raw.trim();
+        if trimmed.is_empty() {
+            continue;
+        }
+        if trimmed.chars().count() > 40 {
+            return Err(ApiError::invalid_request(format!(
+                "{label} names are limited to 40 characters"
+            )));
+        }
+        let key = trimmed.to_lowercase();
+        if seen.insert(key) {
+            out.push(trimmed.to_string());
+        }
+    }
+    Ok(out)
+}
+
+/// `PUT /api/v1/me/contributor-preferences` — interests and languages for queue ranking.
+async fn put_preferences(
+    State(state): State<AppState>,
+    Extension(user): Extension<concord_db::auth::User>,
+    Json(body): Json<Value>,
+) -> Result<Json<Value>, ApiError> {
+    let interests = clean_pref_list(body.get("interests"), "interests")?;
+    let languages = clean_pref_list(body.get("languages"), "languages")?;
+    let saved = concord_db::contributor_queue::set_preferences(
+        &state.pool,
+        user.id,
+        &interests,
+        &languages,
+    )
+    .await
+    .map_err(internal)?;
+    Ok(Json(serde_json::to_value(saved).map_err(internal)?))
 }
 
 #[derive(Debug, Deserialize)]
@@ -467,6 +554,14 @@ pub fn routes() -> Router<AppState> {
         .route(
             "/api/v1/contribute/queue",
             axum::routing::get(contribute_queue),
+        )
+        .route(
+            "/api/v1/contribute/queue/retention",
+            axum::routing::get(queue_retention),
+        )
+        .route(
+            "/api/v1/me/contributor-preferences",
+            axum::routing::get(get_preferences).put(put_preferences),
         )
         .route(
             "/api/v1/projects/{slug}/work-items",

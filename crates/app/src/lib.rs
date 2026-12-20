@@ -780,7 +780,7 @@ pub(crate) async fn require_role(
 /// The refusal is **404, never 403**: a 403 confirms that the id is real. A non-numeric id is also 404 here, which is the
 /// reference's choice for these routes (its generic complaint-id path answers 400 instead) and is preserved rather than
 /// harmonised, because a client that branches on the difference exists.
-async fn caller_complaint(
+pub(crate) async fn caller_complaint(
     state: &AppState,
     project: &concord_db::projects::Project,
     raw_id: &str,

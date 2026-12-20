@@ -1503,3 +1503,126 @@ async fn a_claim_lease_expires_and_returns_to_the_contributor_queue() {
         .unwrap()
         .expect("expired lease frees the item");
 }
+
+/// V2: project-set lease lengths, complaint leases, one-shot expiry reminders, preferences.
+#[tokio::test]
+async fn v2_lease_days_reminders_and_complaint_claims() {
+    use sqlx::Row;
+    let pool = pool().await;
+    let (user, project, validated, _, _) = writable(&pool).await;
+    let (other, _) = account(&pool).await;
+    concord_db::feed_reads::join(&pool, project, user).await.unwrap();
+    concord_db::feed_reads::join(&pool, project, other).await.unwrap();
+
+    concord_db::feature_work::set_lease_days(&pool, project, 7).await.unwrap();
+    assert_eq!(concord_db::feature_work::lease_days_for(&pool, project).await.unwrap(), 7);
+
+    let feature = concord_db::feature_writes::create_feature(
+        &pool, project, user, "seven day lease", "", "", None, None, &[],
+    )
+    .await
+    .expect("file");
+    concord_db::feature_writes::link_complaint(&pool, feature.id, validated)
+        .await
+        .expect("link");
+    concord_db::feature_writes::update_feature_status(&pool, feature.id, "ready").await.unwrap();
+    concord_db::feature_work::claim(&pool, project, feature.id, user).await.unwrap().expect("claim");
+
+    let lease_days: i32 = sqlx::query_scalar(
+        "select extract(day from (expires_at - claimed_at))::int from work_item_claims
+          where feature_id = $1 and released_at is null",
+    )
+    .bind(feature.id)
+    .fetch_one(&pool)
+    .await
+    .unwrap();
+    assert_eq!(lease_days, 7, "claim uses the project's lease length");
+
+    let open_complaint: i64 = sqlx::query(
+        "insert into complaints (project_id, author_id, title, body, severity, frequency, \
+                                 strategic_multiplier, status, created_at, updated_at, public_id) \
+         values ($1, $2, 'needs validation', '', 2, 1.0, 1.0, 'open', now(), now(), $3) returning id",
+    )
+    .bind(project)
+    .bind(user)
+    .bind(ulid::Ulid::new().to_string())
+    .fetch_one(&pool)
+    .await
+    .unwrap()
+    .get::<i64, _>("id");
+
+    concord_db::complaint_work::claim(&pool, project, open_complaint, user)
+        .await
+        .unwrap()
+        .expect("complaint claim");
+    assert!(matches!(
+        concord_db::complaint_work::claim(&pool, project, open_complaint, other).await.unwrap(),
+        Err(concord_db::feature_work::Refused::Held(_))
+    ));
+    concord_db::complaint_work::renew(&pool, project, open_complaint, user)
+        .await
+        .unwrap()
+        .expect("renew complaint");
+    let _ = concord_db::complaint_work::active_claim_until(&pool, open_complaint, user)
+        .await
+        .unwrap()
+        .expect("live complaint lease");
+
+    // Both leases are now within the reminder window.
+    sqlx::query("update work_item_claims set expires_at = now() + interval '2 days', reminded_at = null where feature_id = $1")
+        .bind(feature.id)
+        .execute(&pool)
+        .await
+        .unwrap();
+    sqlx::query("update complaint_claims set expires_at = now() + interval '1 day', reminded_at = null where complaint_id = $1")
+        .bind(open_complaint)
+        .execute(&pool)
+        .await
+        .unwrap();
+    concord_db::feature_work::sweep_leases(&pool).await.unwrap();
+    let notice_count: i64 = sqlx::query_scalar(
+        "select count(*) from notifications where user_id = $1
+            and kind in ('work_item_lease_expiring', 'complaint_claim_expiring')",
+    )
+    .bind(user)
+    .fetch_one(&pool)
+    .await
+    .unwrap();
+    assert_eq!(notice_count, 2, "one reminder per lease kind");
+    concord_db::feature_work::sweep_leases(&pool).await.unwrap();
+    let after_second_sweep: i64 = sqlx::query_scalar(
+        "select count(*) from notifications where user_id = $1
+            and kind in ('work_item_lease_expiring', 'complaint_claim_expiring')",
+    )
+    .bind(user)
+    .fetch_one(&pool)
+    .await
+    .unwrap();
+    assert_eq!(after_second_sweep, 2, "reminders are one-shot");
+
+    let saved = concord_db::contributor_queue::set_preferences(
+        &pool, user, &["rust".into()], &["Rust".into()],
+    )
+    .await
+    .unwrap();
+    assert_eq!(saved.interests, vec!["rust".to_string()]);
+    let loaded = concord_db::contributor_queue::preferences(&pool, user).await.unwrap();
+    assert_eq!(loaded.languages, vec!["Rust".to_string()]);
+
+    // Expiry releases both claims and the outcomes show up in retention.
+    sqlx::query("update work_item_claims set expires_at = now() - interval '1 day' where feature_id = $1")
+        .bind(feature.id)
+        .execute(&pool)
+        .await
+        .unwrap();
+    sqlx::query("update complaint_claims set expires_at = now() - interval '1 day' where complaint_id = $1")
+        .bind(open_complaint)
+        .execute(&pool)
+        .await
+        .unwrap();
+    let expired = concord_db::feature_work::sweep_leases(&pool).await.unwrap();
+    assert!(expired >= 2, "both expired leases released");
+    let report = concord_db::contributor_queue::retention(&pool).await.unwrap();
+    assert!(report.claims_total >= 1);
+    assert!(report.by_project.iter().any(|row| row.project_id == project));
+}
